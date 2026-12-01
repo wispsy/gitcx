@@ -42,6 +42,11 @@ consumers must be idempotent. Schema 7 adds [explicit workers](jobs.md) with
 independent consumer leases, retries, dead letters and a rebuildable activity
 projection. No worker or network service starts automatically.
 
+Schema 8 persists [optional webhook](webhooks.md) configuration without signing
+keys, including its repository, creator, destination and historical cursor.
+Consumer receipts remain independent of local acknowledgement. The creator's
+current administrator permission is checked before each bounded delivery.
+
 Pages contain at most 100 results. New databases use owner-only file permissions;
 static database/sidecar symlinks are refused. SQLite manages database transaction
 durability; callers must control the directory/ancestors. This is not protection

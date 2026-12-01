@@ -16,7 +16,7 @@ from .branch_policy import BranchPolicy, BranchRule, MAX_BRANCH_RULES, ref_patte
 
 
 APPLICATION_ID = 0x47434154
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 MIGRATIONS = {
     1: (
         "CREATE TABLE owners (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('user','organization')), slug TEXT NOT NULL UNIQUE)",
@@ -46,6 +46,10 @@ MIGRATIONS = {
         "CREATE INDEX job_due ON job_runs(consumer,state,next_at,lease_until)",
         "CREATE TABLE resource_activity (resource_id TEXT PRIMARY KEY, event_sequence INTEGER NOT NULL REFERENCES audit_events(sequence), kind TEXT NOT NULL, timestamp INTEGER NOT NULL)",
     ),
+    8: (
+        "CREATE TABLE webhooks (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL REFERENCES repositories(id), creator_id TEXT NOT NULL REFERENCES owners(id), url TEXT NOT NULL, credential_name TEXT NOT NULL, after_sequence INTEGER NOT NULL CHECK(after_sequence>=0), enabled INTEGER NOT NULL CHECK(enabled IN (0,1)))",
+        "CREATE INDEX webhook_repository ON webhooks(repository_id,id)",
+    ),
 }
 
 
@@ -72,6 +76,8 @@ class EventKind(StrEnum):
     RECEIVE_REJECTED = "receive.rejected"
     RECEIVE_INTERRUPTED = "receive.interrupted"
     RECEIVE_RECOVERED = "receive.recovered"
+    WEBHOOK_CREATED = "webhook.created"
+    WEBHOOK_CHANGED = "webhook.changed"
 
 
 @dataclass(frozen=True, slots=True)
