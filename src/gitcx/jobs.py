@@ -5,7 +5,7 @@ import re
 import time
 import uuid
 
-from .catalog import AuditEvent, EventKind, OutboxJob, page, timestamp
+from .catalog import AuditEvent, EventKind, OutboxJob, REPOSITORY_EVENTS, page, timestamp
 from .domain import Action, identifier
 
 
@@ -121,12 +121,15 @@ class JobQueue:
         page(limit, after);consumer_name(consumer)
         with self.catalog._snapshot():
             self.catalog.get_repository(actor, repository_id, action=Action.ADMIN)
-            rows = self.catalog._connection.execute("""SELECT j.sequence,j.id,j.kind,j.resource_id,
+            kinds = tuple(kind.value for kind in REPOSITORY_EVENTS)
+            placeholders = ",".join("?" for _ in kinds)
+            rows = self.catalog._connection.execute(f"""SELECT j.sequence,j.id,j.kind,j.resource_id,
                 CASE WHEN r.state IS NOT NULL THEN r.state WHEN j.done=1 AND ?='local' THEN 'done' ELSE 'pending' END AS state,
                 COALESCE(r.attempts,0) AS attempts,r.lease_until,r.next_at,r.code
-                FROM outbox j LEFT JOIN job_runs r ON r.job_id=j.id AND r.consumer=?
-                WHERE j.resource_id=? AND j.sequence>? ORDER BY j.sequence LIMIT ?""",
-                (consumer, consumer, repository_id, after, limit)).fetchall()
+                FROM outbox j JOIN audit_events e ON e.id=j.event_id
+                LEFT JOIN job_runs r ON r.job_id=j.id AND r.consumer=?
+                WHERE j.resource_id=? AND j.sequence>? AND e.kind IN ({placeholders}) ORDER BY j.sequence LIMIT ?""",
+                (consumer, consumer, repository_id, after, *kinds, limit)).fetchall()
             return tuple(dict(row) for row in rows)
 
     def retry_dead(self, job_id, *, consumer="local", now):
@@ -137,12 +140,13 @@ class JobQueue:
 
 
 class ActivityProjection:
-    """Rebuildable local last-event index; replay is monotone and idempotent."""
+    """Rebuildable repository-event index; replay is monotone and idempotent."""
 
     def __init__(self, catalog):self.catalog = catalog
 
     def __call__(self, claim):
         event = claim.event
+        if event.kind not in REPOSITORY_EVENTS:return
         with self.catalog.transaction():
             self.catalog._connection.execute("""INSERT INTO resource_activity VALUES(?,?,?,?)
                 ON CONFLICT(resource_id) DO UPDATE SET event_sequence=excluded.event_sequence,kind=excluded.kind,timestamp=excluded.timestamp
@@ -153,7 +157,7 @@ class ActivityProjection:
         with self.catalog._snapshot():
             self.catalog.get_repository(actor, repository_id, action=Action.ADMIN)
             row = self.catalog._connection.execute("SELECT * FROM resource_activity WHERE resource_id=?", (repository_id,)).fetchone()
-            return dict(row) if row is not None else None
+            return dict(row) if row is not None and EventKind(row['kind']) in REPOSITORY_EVENTS else None
 
 
 class Worker:

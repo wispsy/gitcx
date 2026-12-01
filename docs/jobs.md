@@ -37,7 +37,9 @@ with a running local worker.
 Delivery is at least once. External effects must use `claim.idempotency_key`:
 crashes between an effect and completion can repeat it. `ActivityProjection` is
 monotone and idempotent under repeated/out-of-order events. It indexes the last
-resource event, never Git branch authority or full-text content. Handlers bound
+repository event, never Git branch authority or full-text content. Audit/job and
+projection queries constrain event kind as well as opaque ID, so an account or
+credential with the same ID cannot enter a repository's activity. Handlers bound
 their own time/effects; leases provide neither cancellation nor exactly-once
 execution. No hook, helper or network call runs in the default projection.
 

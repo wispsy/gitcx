@@ -80,6 +80,10 @@ class EventKind(StrEnum):
     WEBHOOK_CHANGED = "webhook.changed"
 
 
+REPOSITORY_EVENTS = tuple(kind for kind in EventKind if kind.value.startswith(
+    ("repository.", "grant.", "ref-policy.", "receive.", "webhook.")))
+
+
 @dataclass(frozen=True, slots=True)
 class AuditEvent:
     sequence: int
@@ -438,7 +442,9 @@ class Catalog:
         page(limit, after)
         with self._snapshot():
             self.get_repository(actor, repository_id, action=Action.ADMIN)
-            rows = self._connection.execute("SELECT * FROM audit_events WHERE resource_id=? AND sequence>? ORDER BY sequence LIMIT ?", (repository_id, after, limit)).fetchall()
+            kinds = tuple(kind.value for kind in REPOSITORY_EVENTS)
+            placeholders = ",".join("?" for _ in kinds)
+            rows = self._connection.execute(f"SELECT * FROM audit_events WHERE resource_id=? AND sequence>? AND kind IN ({placeholders}) ORDER BY sequence LIMIT ?", (repository_id, after, *kinds, limit)).fetchall()
             return tuple(AuditEvent(r['sequence'], r['id'], EventKind(r['kind']), r['actor_id'], r['resource_id'], r['timestamp']) for r in rows)
 
     def pending_jobs(self, *, limit=50, after=0) -> tuple[OutboxJob, ...]:
