@@ -126,3 +126,14 @@ class JobsTests(unittest.TestCase):
         with Catalog(path) as upgraded:
             self.assertEqual(upgraded._connection.execute("PRAGMA user_version").fetchone()[0], SCHEMA_VERSION)
             self.assertEqual(upgraded._connection.execute("SELECT slug FROM owners").fetchone()[0], "legacy")
+
+    def test_repository_queries_exclude_other_resource_types_with_the_same_id(self):
+        record = repository()
+        self.catalog.create_account(record.id, Slug("same-opaque-id"), now=3)
+        events = self.catalog.repository_events(Principal(OWNER), record.id)
+        self.assertEqual([event.kind.value for event in events], ["repository.created"])
+        queue = JobQueue(self.catalog)
+        self.assertEqual(len(queue.repository_jobs(Principal(OWNER), record.id)), 1)
+        projection = ActivityProjection(self.catalog)
+        Worker(queue, {"catalog.changed":projection, "repository.index":projection}, clock=lambda:10).run_once()
+        self.assertEqual(projection.repository_activity(Principal(OWNER), record.id)['kind'], "repository.created")

@@ -10,6 +10,7 @@ from .branch_policy import BranchPolicy, BranchRule
 from .ref_policy import RefDecision, RefPolicyResult, RefPolicyService, RefReason
 from .receive import HostedReceiveResult, ReceiveService
 from .jobs import ActivityProjection, ClaimedJob, JobQueue, PermanentJobError, Worker, WorkerLimits
+from .webhooks import DestinationPolicy, PinnedHTTPTransport, Webhook, WebhookService
 
 __all__ = ["AccessGrant", "Action", "Membership", "OrganizationRole", "Owner", "OwnerKind",
            "Permission", "Principal", "RepositoryRecord", "Slug", "StorageId", "Visibility",
@@ -22,6 +23,7 @@ __all__ += ["BackendMismatch", "REQUIRED_CAPABILITIES"]
 __all__ += ["BranchPolicy", "BranchRule", "RefDecision", "RefPolicyResult", "RefPolicyService", "RefReason"]
 __all__ += ['HostedReceiveResult', 'ReceiveService']
 __all__ += ["ActivityProjection", "ClaimedJob", "JobQueue", "PermanentJobError", "Worker", "WorkerLimits"]
+__all__ += ["DestinationPolicy", "PinnedHTTPTransport", "Webhook", "WebhookService"]
 __all__ += ["create_app"]
 
 
