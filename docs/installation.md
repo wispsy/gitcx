@@ -56,3 +56,12 @@ exercise descriptor mechanisms without enabling that public platform profile;
 Windows qualifies early refusal. Both hashes retain trusted-local provisioning
 and read serving. The receive suite checks real stock-Git initial/subsequent
 pushes, policy/credential races, unknown outcomes and prepared/committed recovery.
+## macOS CI runner selection
+
+The source-test matrix keeps the existing `macos-latest` check/artifact key and
+explicitly selects the `macos-15-intel` hosted runner. Installed wheel/sdist
+qualification retains `macos-latest` arm64. This separates capacity pools while
+covering both architectures, following hosted-runner capacity cancellations.
+Workflow logs identify the actual image; a display/check key is not a hardware
+claim. Python, dependency pins and required checks remain unchanged. Supported
+runner labels are documented in the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).

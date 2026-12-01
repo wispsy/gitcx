@@ -12,12 +12,17 @@ permissions:
 jobs:
   tests:
     name: Tests (${{ matrix.os }}, Python 3.14)
-    runs-on: ${{ matrix.os }}
+    # Keep required check/artifact keys stable. Source uses Intel capacity;
+    # installed qualification below retains macos-latest arm64 coverage.
+    runs-on: ${{ matrix.runner || matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: macos-latest
+            runner: macos-15-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
