@@ -26,8 +26,6 @@ running after the acceptance tests.
 | POST /api/repositories | Reserve and provision a managed bare repository |
 | GET /api/repositories/{id} | Authorized open and capability/format summary |
 | POST /api/repositories/{id}/recover | Authorized pending/ready recovery |
-| GET /api/repositories/{id}/audit?limit=50&after=0 | Administrator audit events with an exclusive sequence cursor |
-| GET /api/repositories/{id}/jobs?limit=50&after=0 | Administrator delivery state; optional named consumer |
 | PUT /api/repositories/{id}/grants/{user_id} | Set read/write/admin collaborator permission |
 | DELETE /api/repositories/{id}/grants/{user_id} | Revoke a collaborator grant |
 | POST /api/organizations | Create an organization and its owner membership |
