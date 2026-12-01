@@ -41,10 +41,10 @@ class GitdxBackend:
         if not isinstance(record,dict) or record.get("storage_id")!=storage_id.value or record.get("object_format") not in ("sha1","sha256") or (object_format and record["object_format"]!=object_format):raise ProvisioningError("repository ownership/format mismatch")
         return record["object_format"]
 
-    def open_repository(self, storage_id):
+    def open_repository(self, storage_id, *, limits=None, pack_limits=None):
         """Open managed native storage after the service authorizes its caller."""
         path=self._path(storage_id);format=self._receipt(path,storage_id)
-        repo=Repository.open(path)
+        repo=Repository.open(path,limits=limits,pack_limits=pack_limits)
         if (repo.config.values.get('extensions','refstorage','files') or '').lower()!='files':
             raise ProvisioningError('managed mutation capabilities require files reference storage')
         if not repo.bare or repo.object_format.value!=format:raise ProvisioningError("managed storage must be a format-consistent bare repository")

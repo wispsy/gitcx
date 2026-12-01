@@ -35,7 +35,7 @@ async def _json(request, required, optional=()):
     return value
 
 
-def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=None, receive_limits=None, max_git_transfers=4):
+def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=None, receive_limits=None, max_git_transfers=4, browser_limits=None, max_browser_reads=4):
     """Create an ASGI app; its lifespan owns startup, never token bootstrap."""
     if type(max_body_size) is not int or not 1 <= max_body_size <= 1024*1024:
         raise ValueError("body limit must be between 1 byte and 1 MiB")
@@ -88,6 +88,8 @@ def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=
     app.state["ready"] = False
     app.state['management_body_limit']=max_body_size
     install_git_routes(app,database,clock=now,limits=selected_git_limits,receive_limits=selected_receive_limits,max_transfers=max_git_transfers)
+    from .browser_http import install_browser_routes
+    install_browser_routes(app,database,clock=now,limits=browser_limits,max_reads=max_browser_reads)
     protected = {"authenticate": True, "authorize": lambda request: True}
 
     def service(catalog):return RepositoryService(catalog, app.state["backend"])
