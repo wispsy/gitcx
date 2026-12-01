@@ -1,5 +1,15 @@
 # Gitcx implementation plan
 
+## CAT-10 repository browser (1 December 2026)
+
+Current source adds bounded native branch/tree/blob/commit/comparison reads and
+server-rendered pages through the existing optional HTTP app. Catalog/token
+authorization precedes storage and is rechecked before disclosure. Byte paths,
+escaped text, script-free pages and sandboxed attachment responses preserve the
+untrusted-content boundary. See [browser contracts](docs/browser.md) for exact
+limits, credential handling and remaining large-repository work. Production
+qualification and publication remain separate.
+
 ## CAT-09 local acceptance (27 November 2026)
 
 The repeatable [two-user runner](docs/hosting-acceptance.md) uses temporary state

@@ -22,6 +22,11 @@ qualification targets; public deployment remains a later milestone.
 
 Source development does not imply a published package or deployed service.
 
+Current source also provides a [repository browser](docs/browser.md) at `/repos`
+with escaped file, branch, commit and comparison views, bounded text previews
+and isolated attachment downloads. It shares the existing repository/token
+authorization and supports both native object formats.
+
 The first implementation provides immutable platform records, validated slugs
 and opaque storage IDs, an explicit Git backend protocol and deny-by-default
 repository permissions. [Permission contracts](docs/permissions.md) describe
