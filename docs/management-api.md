@@ -66,9 +66,12 @@ failures remain hidden and recoverable. Synchronous local catalog/storage work
 runs inline and is bounded; long/background jobs and public concurrency
 qualification remain later work. Storage errors return redacted 503 responses.
 
-Only JSON control routes exist. `/repo.git/info/refs`, upload-pack/receive-pack
-and Git packet/binary serializers are not registered. Account login/token issuance
-remain local bootstrap operations. Real loopback HTTP tests qualify both hashes,
+The same application also installs [repository HTML views](browser.md) under
+`/repos` and [smart HTTP](smart-http.md) under `/git/<opaque-id>.git`, including
+the separately gated [hosted receiver](receive.md). These have their own content
+types, budgets and optional anonymous public-read policy. JSON API routes retain
+mandatory Bearer authentication. Account login/token issuance remain local
+bootstrap operations. Real loopback HTTP tests qualify both hashes,
 two collaborators and an outsider, scope/expiry/revocation, limits, recovery,
 organization roles, concealed discovery and lifespan restart. Installed wheel
 and sdist pairs run the same HTTP suite outside source trees on all CI platforms.
