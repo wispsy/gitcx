@@ -37,6 +37,12 @@ Catalogs opened explicitly through Python keep their existing filesystem paths.
 The namespace migration does not require rebuilding repositories or issuing new
 tokens. Stop the old server before starting `gitcx` against the same data root.
 
+Later source development upgrades the catalog transactionally through schemas 7
+(durable jobs) and 8 (optional webhook configuration). Ownership receipts,
+credentials and native Git storage keep their formats. Back up before the schema
+upgrade; an older binary refuses a newer catalog, so binary rollback requires
+restoring the pre-upgrade backup.
+
 Gitdx remains pinned to published `gitdx==0.1.0a2`; the optional HTTP extra keeps
 Expose API 0.2.0. The release uses `release.yaml`, the `pypi` environment and the
 Trusted Publisher for `wispsy/gitcx`. Earlier `gittycat` PyPI distributions and

@@ -16,7 +16,7 @@ from .branch_policy import BranchPolicy, BranchRule, MAX_BRANCH_RULES, ref_patte
 
 
 APPLICATION_ID = 0x47434154
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 8
 MIGRATIONS = {
     1: (
         "CREATE TABLE owners (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('user','organization')), slug TEXT NOT NULL UNIQUE)",
@@ -40,6 +40,15 @@ MIGRATIONS = {
     6: (
         "CREATE TABLE receive_operations (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL REFERENCES repositories(id), actor_id TEXT NOT NULL REFERENCES owners(id), created_at INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('prepared','completed','rejected','unknown')), commands TEXT NOT NULL, result TEXT)",
         "CREATE INDEX receive_repository ON receive_operations(repository_id,created_at,id)",
+    ),
+    7: (
+        "CREATE TABLE job_runs (job_id TEXT NOT NULL REFERENCES outbox(id), consumer TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('running','retry','done','dead')), attempts INTEGER NOT NULL CHECK(attempts>0), lease_token TEXT, lease_until INTEGER, next_at INTEGER NOT NULL, code TEXT NOT NULL CHECK(code IN ('claimed','succeeded','retryable','permanent','exhausted')), PRIMARY KEY(job_id,consumer))",
+        "CREATE INDEX job_due ON job_runs(consumer,state,next_at,lease_until)",
+        "CREATE TABLE resource_activity (resource_id TEXT PRIMARY KEY, event_sequence INTEGER NOT NULL REFERENCES audit_events(sequence), kind TEXT NOT NULL, timestamp INTEGER NOT NULL)",
+    ),
+    8: (
+        "CREATE TABLE webhooks (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL REFERENCES repositories(id), creator_id TEXT NOT NULL REFERENCES owners(id), url TEXT NOT NULL, credential_name TEXT NOT NULL, after_sequence INTEGER NOT NULL CHECK(after_sequence>=0), enabled INTEGER NOT NULL CHECK(enabled IN (0,1)))",
+        "CREATE INDEX webhook_repository ON webhooks(repository_id,id)",
     ),
 }
 
@@ -67,6 +76,12 @@ class EventKind(StrEnum):
     RECEIVE_REJECTED = "receive.rejected"
     RECEIVE_INTERRUPTED = "receive.interrupted"
     RECEIVE_RECOVERED = "receive.recovered"
+    WEBHOOK_CREATED = "webhook.created"
+    WEBHOOK_CHANGED = "webhook.changed"
+
+
+REPOSITORY_EVENTS = tuple(kind for kind in EventKind if kind.value.startswith(
+    ("repository.", "grant.", "ref-policy.", "receive.", "webhook.")))
 
 
 @dataclass(frozen=True, slots=True)
@@ -427,7 +442,9 @@ class Catalog:
         page(limit, after)
         with self._snapshot():
             self.get_repository(actor, repository_id, action=Action.ADMIN)
-            rows = self._connection.execute("SELECT * FROM audit_events WHERE resource_id=? AND sequence>? ORDER BY sequence LIMIT ?", (repository_id, after, limit)).fetchall()
+            kinds = tuple(kind.value for kind in REPOSITORY_EVENTS)
+            placeholders = ",".join("?" for _ in kinds)
+            rows = self._connection.execute(f"SELECT * FROM audit_events WHERE resource_id=? AND sequence>? AND kind IN ({placeholders}) ORDER BY sequence LIMIT ?", (repository_id, after, *kinds, limit)).fetchall()
             return tuple(AuditEvent(r['sequence'], r['id'], EventKind(r['kind']), r['actor_id'], r['resource_id'], r['timestamp']) for r in rows)
 
     def pending_jobs(self, *, limit=50, after=0) -> tuple[OutboxJob, ...]:

@@ -1,5 +1,15 @@
 # Gitcx implementation plan
 
+## CAT-12 durable operations (1 December 2026)
+
+Current source adds explicit bounded job batches with per-consumer leases,
+restart/retry/dead-letter outcomes, a monotone activity projection and scoped
+administrator audit/job queries. Optional signed webhooks persist secret-free
+configuration and independent progress; selected origin/numeric-peer policy,
+credential providers and finite HTTP deadlines bound outgoing delivery. See
+[jobs](docs/jobs.md) and [webhooks](docs/webhooks.md). Schema upgrades are
+transactional; deployment scheduling and retention remain operational choices.
+
 ## CAT-10 repository browser (1 December 2026)
 
 Current source adds bounded native branch/tree/blob/commit/comparison reads and

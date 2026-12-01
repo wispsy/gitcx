@@ -9,6 +9,8 @@ from .authentication import AuthenticationError, IssuedToken, TokenAuth
 from .branch_policy import BranchPolicy, BranchRule
 from .ref_policy import RefDecision, RefPolicyResult, RefPolicyService, RefReason
 from .receive import HostedReceiveResult, ReceiveService
+from .jobs import ActivityProjection, ClaimedJob, JobQueue, PermanentJobError, Worker, WorkerLimits
+from .webhooks import DestinationPolicy, PinnedHTTPTransport, Webhook, WebhookService
 from .browsing import BrowserLimits, BrowserNotFound, BrowserService, BrowserSnapshot
 
 __all__ = ["AccessGrant", "Action", "Membership", "OrganizationRole", "Owner", "OwnerKind",
@@ -21,6 +23,8 @@ __all__ += ["AuthenticationError", "IssuedToken", "TokenAuth", "require_scope", 
 __all__ += ["BackendMismatch", "REQUIRED_CAPABILITIES"]
 __all__ += ["BranchPolicy", "BranchRule", "RefDecision", "RefPolicyResult", "RefPolicyService", "RefReason"]
 __all__ += ['HostedReceiveResult', 'ReceiveService']
+__all__ += ["ActivityProjection", "ClaimedJob", "JobQueue", "PermanentJobError", "Worker", "WorkerLimits"]
+__all__ += ["DestinationPolicy", "PinnedHTTPTransport", "Webhook", "WebhookService"]
 __all__ += ["BrowserLimits", "BrowserNotFound", "BrowserService", "BrowserSnapshot"]
 __all__ += ["create_app"]
 

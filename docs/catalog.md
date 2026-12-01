@@ -38,8 +38,14 @@ legacy metadata/verifiers without scope rows cannot authenticate as tokens.
 
 `pending_jobs(limit, after)` and `acknowledge_job(id)` provide restart-safe bounded
 outbox envelopes and idempotent acknowledgement. Delivery can occur at least once;
-consumers must be idempotent. Worker leases/retries, execution and external delivery
-remain CAT-12 work. No worker or network service starts automatically.
+consumers must be idempotent. Schema 7 adds [explicit workers](jobs.md) with
+independent consumer leases, retries, dead letters and a rebuildable activity
+projection. No worker or network service starts automatically.
+
+Schema 8 persists [optional webhook](webhooks.md) configuration without signing
+keys, including its repository, creator, destination and historical cursor.
+Consumer receipts remain independent of local acknowledgement. The creator's
+current administrator permission is checked before each bounded delivery.
 
 Pages contain at most 100 results. New databases use owner-only file permissions;
 static database/sidecar symlinks are refused. SQLite manages database transaction

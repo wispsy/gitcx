@@ -37,6 +37,12 @@ same read policy as repository access.
 repository metadata, permissions, credential metadata and a transactional audit
 outbox.
 
+[Durable workers and audit queries](docs/jobs.md) add bounded batches,
+restartable leases/retries and an idempotent local activity projection. Worker
+execution is explicitly selected; no background service starts automatically.
+Optional [signed webhooks](docs/webhooks.md) use explicit destination/IP policy,
+caller-supplied credentials and independent durable delivery receipts.
+
 [Managed provisioning](docs/provisioning.md) now connects catalog permissions to
 real Gitdx bare repositories with pending/ready recovery and an immutable backend
 release.

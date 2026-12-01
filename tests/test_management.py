@@ -144,3 +144,23 @@ class ManagementTests(unittest.IsolatedAsyncioTestCase):
         restarted = create_app(self.root,clock=lambda:self.now)
         async with serve(restarted,port=0) as server:
             self.assertEqual((await self.request(server,"GET","/api/repositories/"+record["id"]))[0],200)
+
+    async def test_administrator_audit_and_job_pages_are_bounded_and_concealed(self):
+        from gitcx import ActivityProjection, JobQueue, Worker
+        async with serve(self.app,port=0) as server:
+            record = await self.create(server);path = "/api/repositories/"+record['id']
+            for endpoint in ("audit", "jobs"):
+                status, _, value = await self.request(server,"GET",path+"/"+endpoint+"?limit=1")
+                self.assertEqual(status,200,value);self.assertEqual(len(value['items']),1)
+                self.assertEqual((await self.request(server,"GET",path+"/"+endpoint+"?after="+str(value['next_after'])))[0],200)
+                for user in (READER, WRITER, OUTSIDER):
+                    self.assertEqual((await self.request(server,"GET",path+"/"+endpoint,user=user))[0],404)
+                for query in ("limit=101", "after=-1", "after=9999999999999999999", "limit=1&limit=2", "extra=x"):
+                    self.assertEqual((await self.request(server,"GET",path+"/"+endpoint+"?"+query))[0],400)
+            with Catalog(self.root/"catalog.sqlite3") as catalog:
+                projection = ActivityProjection(catalog)
+                Worker(JobQueue(catalog), {"catalog.changed":projection, "repository.index":projection}, clock=lambda:self.now).run_once()
+            status, _, value = await self.request(server,"GET",path+"/jobs")
+            self.assertEqual(status,200);self.assertTrue(all(row['state']=="done" for row in value['items']))
+            self.assertNotIn("lease_token",str(value));self.assertNotIn(self.tokens[OWNER],str(value))
+            self.assertEqual((await self.request(server,"GET",path+"/jobs?consumer=../bad"))[0],400)
