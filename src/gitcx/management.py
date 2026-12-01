@@ -193,4 +193,30 @@ def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=
         with authorized(request) as (catalog, actor):catalog.revoke_credential(actor, _id(request, "credential_id"), now=now())
         return JSONResponse(None, status=200)
 
+    def operation_page(request, *, consumers=False):
+        query = request.query_params
+        allowed = {"limit", "after", "consumer"} if consumers else {"limit", "after"}
+        if set(query)-allowed or any(len(query.getlist(k)) != 1 for k in query):raise ValueError("invalid query")
+        values = {}
+        for name, default in (("limit", "50"), ("after", "0")):
+            value = query.get(name, default)
+            if not re.fullmatch(r"[0-9]{1,19}", value):raise ValueError("invalid pagination")
+            values[name] = int(value)
+        if consumers:values["consumer"] = query.get("consumer", "local")
+        return values
+
+    @app.route("/api/repositories/{repository_id}/audit", **protected)
+    def repository_audit(request):
+        from dataclasses import asdict
+        with authorized(request) as (catalog, actor):
+            events = catalog.repository_events(actor, _id(request), **operation_page(request))
+            return JSONResponse({"items": [asdict(e) for e in events], "next_after": events[-1].sequence if events else None})
+
+    @app.route("/api/repositories/{repository_id}/jobs", **protected)
+    def repository_jobs(request):
+        from .jobs import JobQueue
+        with authorized(request) as (catalog, actor):
+            jobs = JobQueue(catalog).repository_jobs(actor, _id(request), **operation_page(request, consumers=True))
+            return JSONResponse({"items": jobs, "next_after": jobs[-1]['sequence'] if jobs else None})
+
     return app

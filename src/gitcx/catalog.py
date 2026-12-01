@@ -16,7 +16,7 @@ from .branch_policy import BranchPolicy, BranchRule, MAX_BRANCH_RULES, ref_patte
 
 
 APPLICATION_ID = 0x47434154
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 MIGRATIONS = {
     1: (
         "CREATE TABLE owners (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('user','organization')), slug TEXT NOT NULL UNIQUE)",
@@ -40,6 +40,11 @@ MIGRATIONS = {
     6: (
         "CREATE TABLE receive_operations (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL REFERENCES repositories(id), actor_id TEXT NOT NULL REFERENCES owners(id), created_at INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('prepared','completed','rejected','unknown')), commands TEXT NOT NULL, result TEXT)",
         "CREATE INDEX receive_repository ON receive_operations(repository_id,created_at,id)",
+    ),
+    7: (
+        "CREATE TABLE job_runs (job_id TEXT NOT NULL REFERENCES outbox(id), consumer TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('running','retry','done','dead')), attempts INTEGER NOT NULL CHECK(attempts>0), lease_token TEXT, lease_until INTEGER, next_at INTEGER NOT NULL, code TEXT NOT NULL CHECK(code IN ('claimed','succeeded','retryable','permanent','exhausted')), PRIMARY KEY(job_id,consumer))",
+        "CREATE INDEX job_due ON job_runs(consumer,state,next_at,lease_until)",
+        "CREATE TABLE resource_activity (resource_id TEXT PRIMARY KEY, event_sequence INTEGER NOT NULL REFERENCES audit_events(sequence), kind TEXT NOT NULL, timestamp INTEGER NOT NULL)",
     ),
 }
 
