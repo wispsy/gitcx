@@ -15,6 +15,7 @@ from .browsing import BrowserLimits, BrowserNotFound, BrowserService, BrowserSna
 from .merge_policy import EffectiveMergePolicy, MergeMethod, MergePolicyService, MergeRule, MergeSettings
 from .pull_requests import PullComment, PullComparison, PullRequest, PullRequestService, PullReview, PullState, ReviewDecision, ReviewSummary
 from .merging import CheckedMerge, MergeService
+from .snapshots import SnapshotError, SnapshotInfo, SnapshotLimits, backup_data_root, verify_snapshot
 
 __all__ = ["AccessGrant", "Action", "Membership", "OrganizationRole", "Owner", "OwnerKind",
            "Permission", "Principal", "RepositoryRecord", "Slug", "StorageId", "Visibility",
@@ -32,6 +33,7 @@ __all__ += ["BrowserLimits", "BrowserNotFound", "BrowserService", "BrowserSnapsh
 __all__ += ["EffectiveMergePolicy", "MergeMethod", "MergePolicyService", "MergeRule", "MergeSettings"]
 __all__ += ["PullComment", "PullComparison", "PullRequest", "PullRequestService", "PullReview", "PullState", "ReviewDecision", "ReviewSummary"]
 __all__ += ["CheckedMerge", "MergeService"]
+__all__ += ["SnapshotError", "SnapshotInfo", "SnapshotLimits", "backup_data_root", "verify_snapshot"]
 __all__ += ["create_app"]
 
 

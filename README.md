@@ -55,6 +55,10 @@ execution is explicitly selected; no background service starts automatically.
 Optional [signed webhooks](docs/webhooks.md) use explicit destination/IP policy,
 caller-supplied credentials and independent durable delivery receipts.
 
+[Maintenance-window snapshots](docs/operations.md) bind the catalog and verified
+managed bare repositories in a private, checksummed backup. Snapshot creation
+requires explicit exclusion of every managed and external writer.
+
 [Managed provisioning](docs/provisioning.md) now connects catalog permissions to
 real Gitdx bare repositories with pending/ready recovery and an immutable backend
 release.
