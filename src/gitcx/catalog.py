@@ -200,6 +200,12 @@ class Catalog:
 
     @contextmanager
     def transaction(self):
+        from .operations import managed_writer
+        with managed_writer(self.path.parent, "catalog"):
+            with self._transaction():yield self
+
+    @contextmanager
+    def _transaction(self):
         nested = self._connection.in_transaction
         self._savepoint += 1
         name = f"catalog_{self._savepoint}"
