@@ -9,7 +9,7 @@ authors = [
     { name = "ellainng", email = "299958882+ellainng@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = ["gitdx==0.1.0a2"]
+dependencies = ["gitdx==0.1.0a3"]
 
 [project.scripts]
 gitcx = "gitcx:main"

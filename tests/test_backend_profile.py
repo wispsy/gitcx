@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from gitdx import Blob, Commit, Repository, Tree
+from gitdx import Blob, Commit, MergeMethod, ReceivePolicy, Repository, Tree
 from gitcx import (BackendMismatch, Catalog, GitdxBackend, Principal, REQUIRED_CAPABILITIES,
                      ProvisioningError, RepositoryInfo, RepositoryService, Slug, StorageId)
 from test_permissions import OWNER, repository
@@ -45,7 +45,25 @@ class BackendProfileTests(unittest.TestCase):
                     commit = engine.objects.write(Commit.create(tree, author=identity, committer=identity, message=b"profile\n").to_raw())
                     engine.refs.update("refs/heads/main", commit, expected=None)
                     self.assertEqual(engine.refs.resolve().oid, commit)
+                    head = engine.objects.write(Commit.create(tree, author=identity, committer=identity,
+                        message=b"feature\n", parents=(commit,)).to_raw())
+                    engine.refs.update("refs/heads/feature", head, expected=None)
+                    for method in MergeMethod:
+                        plan = engine.plan_bare_merge(commit, head, method=method)
+                        prepared = engine.prepare_bare_merge(plan, author=identity, committer=identity, message=b"integrated\n")
+                        result = engine.publish_bare_merge(prepared, base_ref="refs/heads/main",
+                            head_ref="refs/heads/feature", policy=ReceivePolicy())
+                        self.assertTrue(result.complete)
+                        self.assertEqual(engine.refs.read("refs/heads/feature").oid, head)
+                        engine.refs.update("refs/heads/main", commit, expected=prepared.target)
                     self.assertEqual(backend.inspect(storage), info)
+
+    def test_missing_merge_api_refuses_the_selected_backend(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            backend = GitdxBackend(Path(temporary)/"git")
+            storage = StorageId.new();backend.create(storage, object_format="sha256")
+            with patch.object(Repository, "plan_bare_merge", None), self.assertRaises(BackendMismatch):
+                backend.inspect(storage)
 
     def test_missing_or_inconsistent_capabilities_refuse_before_ready_and_open(self):
         with tempfile.TemporaryDirectory() as temporary, Catalog(Path(temporary)/"catalog.sqlite3") as catalog:

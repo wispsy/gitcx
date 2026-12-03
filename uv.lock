@@ -12,15 +12,6 @@ wheels = [
 ]
 
 [[package]]
-name = "gitdx"
-version = "0.1.0a2"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b7/a5/2fbe4a32b4c76fbf3a64587db24680656141c2f305f9cbeeba4a5f7c5ac1/gitdx-0.1.0a2.tar.gz", hash = "sha256:a736b4a1c8378f30e75ba2ad91589485c1e94207fb3c6ff2a2c39e425efba6ce", size = 281816, upload-time = "2026-11-27T20:31:57.388Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/20/2c9fc589db36fbc39f06cad5108d3b9152876a34ecfa62358da2dfbc368c/gitdx-0.1.0a2-py3-none-any.whl", hash = "sha256:09dfed779e57b2b33d435a05c216d4c4bf66c785b62aaab98991d31f893a9376", size = 155829, upload-time = "2026-11-27T20:31:56.078Z" },
-]
-
-[[package]]
 name = "gitcx"
 version = "0.1.0a3"
 source = { editable = "." }
@@ -36,6 +27,15 @@ http = [
 [package.metadata]
 requires-dist = [
     { name = "expose-api", marker = "extra == 'http'", specifier = "==0.2.0" },
-    { name = "gitdx", specifier = "==0.1.0a2" },
+    { name = "gitdx", specifier = "==0.1.0a3" },
 ]
 provides-extras = ["http"]
+
+[[package]]
+name = "gitdx"
+version = "0.1.0a3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/17/72/bcf815d11fd275d80d7d88dc015e7062417da2f32a5a3866fb8c5ee71755/gitdx-0.1.0a3.tar.gz", hash = "sha256:4efabc484c986462c36d136feb1d31b35f29e3f63025f41e4a9828d83520058b", size = 297019, upload-time = "2026-12-03T09:14:10.722Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2a/f8/1b90de530085e84eac2cd8f5531675743a770f4ca4cc5481a502837220fb/gitdx-0.1.0a3-py3-none-any.whl", hash = "sha256:d23b3aed0bb08ddbf64d67f5bee248782e87d4f8476e0c4380e102bbfcee2221", size = 160728, upload-time = "2026-12-03T09:14:09.587Z" },
+]

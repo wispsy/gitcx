@@ -6,7 +6,8 @@ from typing import Protocol
 from .domain import StorageId
 
 
-REQUIRED_CAPABILITIES = frozenset({"objects.read", "objects.write", "refs.read", "refs.update"})
+REQUIRED_CAPABILITIES = frozenset({"objects.read", "objects.write", "refs.read", "refs.update",
+                                  "merge.bare-plans", "merge.bare-publication"})
 
 
 class BackendMismatch(Exception):
