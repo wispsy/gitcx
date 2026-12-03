@@ -101,6 +101,7 @@ class EventKind(StrEnum):
     PULL_COMMENTED = "pull.commented"
     PULL_REVIEWED = "pull.reviewed"
     PULL_MERGED = "pull.merged"
+    RESTORE_COMPLETED = "restore.completed"
 
 
 REPOSITORY_EVENTS = tuple(kind for kind in EventKind if kind.value.startswith(
@@ -164,6 +165,8 @@ class Catalog:
 
     def __init__(self, path, *, timeout: float = 5.0):
         self.path = Path(path).absolute()
+        if (self.path.parent/"restore-incomplete").exists() or (self.path.parent/"restore-incomplete").is_symlink():
+            raise CatalogError("isolated restore is incomplete; inspect it and retry into a fresh root")
         if not 0 <= timeout <= 30:
             raise ValueError("catalog lock timeout must be between 0 and 30 seconds")
         self.path.parent.mkdir(parents=True, exist_ok=True)

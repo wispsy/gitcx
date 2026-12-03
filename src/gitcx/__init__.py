@@ -16,6 +16,7 @@ from .merge_policy import EffectiveMergePolicy, MergeMethod, MergePolicyService,
 from .pull_requests import PullComment, PullComparison, PullRequest, PullRequestService, PullReview, PullState, ReviewDecision, ReviewSummary
 from .merging import CheckedMerge, MergeService
 from .snapshots import SnapshotError, SnapshotInfo, SnapshotLimits, backup_data_root, verify_snapshot
+from .restoration import RestoreInfo, restore_snapshot
 
 __all__ = ["AccessGrant", "Action", "Membership", "OrganizationRole", "Owner", "OwnerKind",
            "Permission", "Principal", "RepositoryRecord", "Slug", "StorageId", "Visibility",
@@ -34,6 +35,7 @@ __all__ += ["EffectiveMergePolicy", "MergeMethod", "MergePolicyService", "MergeR
 __all__ += ["PullComment", "PullComparison", "PullRequest", "PullRequestService", "PullReview", "PullState", "ReviewDecision", "ReviewSummary"]
 __all__ += ["CheckedMerge", "MergeService"]
 __all__ += ["SnapshotError", "SnapshotInfo", "SnapshotLimits", "backup_data_root", "verify_snapshot"]
+__all__ += ["RestoreInfo", "restore_snapshot"]
 __all__ += ["create_app"]
 
 
