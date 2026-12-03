@@ -6,6 +6,21 @@ refs remain authoritative; the catalog stores reviewed snapshots, not a second
 branch-tip database. Checked merge publication is a separate integration step
 requiring the qualified bare merge API from Gitdx DX-34.
 
+`MergeService.prepare(actor, pull_id, expected_revision=...)` previews the exact
+native target, tree and parents through the published Gitdx backend. It writes
+no Git objects/refs or collaboration records. Its fingerprint binds the reviewed
+request, method, policy versions and complete generated pack. New commits use
+explicit service attribution (`Gitcx <gitcx@localhost>`) and the reviewed
+revision's timestamp; existing authors/signatures are not claimed for new commits.
+Fast-forward and already-integrated plans retain the existing commit identity.
+
+Previews refuse stale snapshots, disabled methods, conflicts and exhausted
+engine budgets. Linear-history rules check actual resulting topology, including
+interior merge commits introduced by a fast-forward. That policy query uses the
+engine's bounded history walk (10,000 commits and 8 MiB per walk by default);
+larger histories require an explicitly selected budget. Previewing remains
+separate from checked publication and its fresh authorization/review checks.
+
 ## Methods and settings
 
 The initial default is normal Git behavior: fast-forward when possible, otherwise
