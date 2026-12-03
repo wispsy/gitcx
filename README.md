@@ -1,6 +1,6 @@
 # gitcx
 
-Developer preview source: **0.1.0a4**, paired with published `gitdx==0.1.0a3`.
+Developer preview source candidate: **0.1.0a5**, paired with published `gitdx==0.1.0a3`.
 The [release history](https://github.com/wispsy/gitcx/releases) records published
 versions; a source version label does not establish publication.
 The selected scope includes catalog storage, repository provisioning,
@@ -10,7 +10,9 @@ repository browsing, collaboration/reviews and explicitly selected durable jobs.
 Production qualification is unfinished. [Preview notes](docs/releases.md)
 record the supported scope and remaining gates.
 The project was renamed from Gittycat to avoid the existing npm command name.
-Use `pip install "gitcx[http]==0.1.0a4"`, `import gitcx` and the `gitcx` command.
+The published collaboration preview is `pip install "gitcx[http]==0.1.0a4"`;
+the operations candidate is available from source until separately published.
+Use `import gitcx` and the `gitcx` command.
 See [migration instructions](docs/migration.md) for existing installations.
 [Wispsy Releases](https://github.com/orgs/wispsy/projects/31)
 tracks publication separately from current development.
@@ -55,9 +57,11 @@ execution is explicitly selected; no background service starts automatically.
 Optional [signed webhooks](docs/webhooks.md) use explicit destination/IP policy,
 caller-supplied credentials and independent durable delivery receipts.
 
-[Maintenance-window snapshots](docs/operations.md) bind the catalog and verified
-managed bare repositories in a private, checksummed backup. Snapshot creation
-requires explicit exclusion of every managed and external writer.
+[Single-node operations](docs/operations.md) provide verified maintenance-window
+snapshots, isolated restores requiring fresh tokens with webhooks disabled,
+explicit quota admission and durable writer reservations. Local commands inspect
+and reconcile maintenance and propose retained snapshots without deleting them.
+Snapshot creation requires exclusion of every managed and external writer.
 
 [Managed provisioning](docs/provisioning.md) now connects catalog permissions to
 real Gitdx bare repositories with pending/ready recovery and an immutable backend

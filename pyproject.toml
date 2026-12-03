@@ -1,6 +1,6 @@
 [project]
 name = "gitcx"
-version = "0.1.0a4"
+version = "0.1.0a5"
 description = "A Git-compatible hosting platform powered by gitdx"
 license = "MIT"
 license-files = ["LICENSE"]
