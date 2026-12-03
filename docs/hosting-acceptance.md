@@ -56,3 +56,14 @@ TLS/proxy selection, complete catalog/Git backup, destructive retention and
 future publication remain separately selected gates. This developer preview
 leaves production qualification unfinished. [Hosted receive](receive.md)
 documents the per-ref/unknown outcome and recovery contracts.
+
+## Checked merge milestone
+
+The current driver previews all four methods through the real API in both native
+formats and checks stable revision/target identity across restart. The qualified
+Linux write profile performs Alice-create/Bob-review checked merges for
+Git-default, ff-only, no-ff and squash. Native Git compares exact trees and parent
+topology, including independent base edits in divergent squash/default cases;
+source refs stay unchanged. Stale previews, missing approvals and outsider
+publication are refused. Wheel/sdist runs use the same driver and selected
+published backend; non-Linux receipts remain explicitly read-only.

@@ -14,6 +14,7 @@ from .webhooks import DestinationPolicy, PinnedHTTPTransport, Webhook, WebhookSe
 from .browsing import BrowserLimits, BrowserNotFound, BrowserService, BrowserSnapshot
 from .merge_policy import EffectiveMergePolicy, MergeMethod, MergePolicyService, MergeRule, MergeSettings
 from .pull_requests import PullComment, PullComparison, PullRequest, PullRequestService, PullReview, PullState, ReviewDecision, ReviewSummary
+from .merging import CheckedMerge, MergeService
 
 __all__ = ["AccessGrant", "Action", "Membership", "OrganizationRole", "Owner", "OwnerKind",
            "Permission", "Principal", "RepositoryRecord", "Slug", "StorageId", "Visibility",
@@ -30,6 +31,7 @@ __all__ += ["DestinationPolicy", "PinnedHTTPTransport", "Webhook", "WebhookServi
 __all__ += ["BrowserLimits", "BrowserNotFound", "BrowserService", "BrowserSnapshot"]
 __all__ += ["EffectiveMergePolicy", "MergeMethod", "MergePolicyService", "MergeRule", "MergeSettings"]
 __all__ += ["PullComment", "PullComparison", "PullRequest", "PullRequestService", "PullReview", "PullState", "ReviewDecision", "ReviewSummary"]
+__all__ += ["CheckedMerge", "MergeService"]
 __all__ += ["create_app"]
 
 

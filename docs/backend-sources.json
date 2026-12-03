@@ -1,17 +1,38 @@
 {
   "gitdx": {
     "repository": "https://github.com/wispsy/gitdx",
-    "commit": "5564067cc8becb1d5341fc56e271d7360d229e21",
-    "qualification": "https://github.com/wispsy/gitdx/actions/runs/46064002159",
-    "profile": "native files-ref storage, bounded upload-pack and SHA-256-only untrusted receive with host publication guards on qualified Linux",
+    "commit": "0d3d15742f0e3d479a62096444f034ed6460440a",
+    "qualification": "https://github.com/wispsy/gitdx/actions/runs/47073716635",
+    "profile": "native files-ref storage, bounded upload-pack, four-policy bare merge planning/guarded publication and SHA-256-only untrusted receive on qualified Linux",
     "required_capabilities": [
       "objects.read",
       "objects.write",
       "refs.read",
-      "refs.update"
+      "refs.update",
+      "merge.bare-plans",
+      "merge.bare-publication"
     ],
-    "version": "0.1.0a2",
+    "version": "0.1.0a3",
     "published": {
+      "version": "0.1.0a3",
+      "commit": "0d3d15742f0e3d479a62096444f034ed6460440a",
+      "qualification": "https://github.com/wispsy/gitdx/actions/runs/47073716635",
+      "pypi": "https://pypi.org/project/gitdx/0.1.0a3/",
+      "artifacts": [
+        {
+          "filename": "gitdx-0.1.0a3-py3-none-any.whl",
+          "bytes": 160728,
+          "sha256": "d23b3aed0bb08ddbf64d67f5bee248782e87d4f8476e0c4380e102bbfcee2221"
+        },
+        {
+          "filename": "gitdx-0.1.0a3.tar.gz",
+          "bytes": 297019,
+          "sha256": "4efabc484c986462c36d136feb1d31b35f29e3f63025f41e4a9828d83520058b"
+        }
+      ]
+    },
+    "source_kind": "pypi",
+    "previous_published": {
       "version": "0.1.0a2",
       "commit": "5564067cc8becb1d5341fc56e271d7360d229e21",
       "qualification": "https://github.com/wispsy/gitdx/actions/runs/46064002159",
@@ -26,25 +47,6 @@
           "filename": "gitdx-0.1.0a2.tar.gz",
           "bytes": 281816,
           "sha256": "a736b4a1c8378f30e75ba2ad91589485c1e94207fb3c6ff2a2c39e425efba6ce"
-        }
-      ]
-    },
-    "source_kind": "pypi",
-    "previous_published": {
-      "version": "0.1.0a1",
-      "commit": "3386e6b0b0cd4c99c7ff208ba5e127b6c15ac3a8",
-      "qualification": "https://github.com/wispsy/gitdx/actions/runs/45495562313",
-      "pypi": "https://pypi.org/project/gitdx/0.1.0a1/",
-      "artifacts": [
-        {
-          "filename": "gitdx-0.1.0a1-py3-none-any.whl",
-          "bytes": 101327,
-          "sha256": "a4cdada6eafc93e2c58ac1c9558cfe16b8bd7e2e8193c6a10ee4f50c8307e30b"
-        },
-        {
-          "filename": "gitdx-0.1.0a1.tar.gz",
-          "bytes": 178361,
-          "sha256": "94268e46bf7fd8e2aeee97a3b43ccbd365ddfff02015d18439f02a23848d20bd"
         }
       ]
     },

@@ -8,7 +8,7 @@ import shutil
 
 from gitdx import Repository
 
-from .backend import RepositoryInfo, REQUIRED_CAPABILITIES, require_backend_info
+from .backend import BackendMismatch, RepositoryInfo, REQUIRED_CAPABILITIES, require_backend_info
 from .domain import Action, RepositoryRecord, StorageId
 from .permissions import PermissionDenied
 
@@ -52,6 +52,9 @@ class GitdxBackend:
 
     def inspect(self, storage_id):
         repo=self.open_repository(storage_id)
+        if any(not callable(getattr(repo, name, None)) for name in
+               ("plan_bare_merge", "prepare_bare_merge", "publish_bare_merge")):
+            raise BackendMismatch("backend lacks the selected bare merge API")
         return RepositoryInfo(repo.object_format.value,True,REQUIRED_CAPABILITIES)
 
     def create(self, storage_id, *, object_format):

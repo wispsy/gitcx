@@ -68,3 +68,5 @@ qualification uses the same source and `check_distribution.py` entry points.
 Workflow logs identify the actual image; a display/check key is not a hardware
 claim. Python and dependency pins remain unchanged. Supported
 runner labels are documented in the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+Current source selects published `gitdx==0.1.0a3`, including qualified bare merge planning/publication. The backend must expose both selected merge capabilities before managed storage is reported ready. Actual published artifact hashes and source/release qualification are recorded in `backend-sources.json`; the older published Gitcx preview remains a separate release identity.

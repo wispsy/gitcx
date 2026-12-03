@@ -104,7 +104,23 @@ async def run_acceptance(*, read_only=False):
             except subprocess.CalledProcessError: return
             raise AssertionError('unauthorized or protected native operation was accepted')
 
-        clients = {}
+        async def api(server, method, path, user, value=None, expected=200):
+            host,port=server.sockets[0].getsockname()[:2]
+            body=json.dumps(value).encode() if value is not None else b''
+            wire=(f'{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n'
+                  f'Authorization: Bearer {tokens[user]}\r\nContent-Type: application/json\r\n'
+                  f'Content-Length: {len(body)}\r\n\r\n').encode()+body
+            reader,writer=await asyncio.open_connection(host,port)
+            try:
+                writer.write(wire);await writer.drain()
+                response=await asyncio.wait_for(reader.read(),30)
+            finally:writer.close();await writer.wait_closed()
+            headers,payload=response.split(b'\r\n\r\n',1)
+            status=int(headers.split(b'\r\n',1)[0].split()[1])
+            if status!=expected:raise AssertionError('collaboration API returned an unexpected status: '+str(status))
+            return json.loads(payload)
+
+        clients = {};previews={}
         async with serve(app, host='127.0.0.1', port=0, request_timeout=30) as server:
             host, port = server.sockets[0].getsockname()[:2]
             def url(record): return f'http://{host}:{port}/git/{record.id}.git'
@@ -113,7 +129,8 @@ async def run_acceptance(*, read_only=False):
                 if record.object_format == 'sha1' or read_only:
                     tip = fixture_commit(repo, b'trusted local fixture\n')
                     repo.refs.update('refs/heads/main', tip, expected=None)
-                    repo.refs.update('refs/heads/feature', tip, expected=None)
+                    feature=fixture_commit(repo,b'trusted feature fixture\n',(tip,))
+                    repo.refs.update('refs/heads/feature', feature, expected=None)
                 alice_path = root/(record.object_format+'-alice')
                 await git(root, 'clone', url(record), str(alice_path), token=tokens[alice])
                 if record.object_format == 'sha256' and not read_only:
@@ -140,6 +157,20 @@ async def run_acceptance(*, read_only=False):
                 await git(repo.git_dir, 'fsck', '--strict', '--no-dangling')
                 clients[record.id] = (alice_path, bob_path)
                 checks.append(record.object_format+'-authorized-fetch-and-outsider-concealment')
+                prefix='/api/repositories/'+record.id+'/pulls'
+                for method in ('git-default','ff-only','no-ff','squash'):
+                    pull=await api(server,'POST',prefix,alice,{'title':'Preview '+method,'base_ref':'refs/heads/main','head_ref':'refs/heads/feature','method':method},201)
+                    path=prefix+'/'+pull['id']
+                    await api(server,'POST',path+'/reviews',bob,{'decision':'approve','expected_revision':1},201)
+                    preview=await api(server,'POST',path+'/merge-preview',bob,{'expected_revision':1})
+                    if preview['method']!=method or not preview['parents']:raise AssertionError('merge preview lost its method or parents')
+                    previews[(record.id,method)]=(pull,preview)
+                if record.object_format=='sha1' or not storage_profile.supported():
+                    pull,preview=previews[(record.id,'squash')]
+                    await api(server,'POST',prefix+'/'+pull['id']+'/merge',alice,
+                        {'expected_revision':1,'proposal':preview['proposal']},409)
+                    checks.append(record.object_format+'-merge-write-profile-refusal')
+                checks.append(record.object_format+'-all-method-merge-previews')
         # A new app/backend/catalog lifecycle uses the same durable state. The
         # listener remains loopback-only and may receive another ephemeral port.
         app = create_app(data, clock=lambda: NOW+20)
@@ -162,6 +193,55 @@ async def run_acceptance(*, read_only=False):
                     if repo.refs.resolve('refs/heads/main').oid != original or repo.refs.read('refs/heads/outsider') is not None:
                         raise AssertionError('failed pushes changed protected refs')
                     checks.extend(('native-push-after-restart', 'protected-and-outsider-push-refusal'))
+                    prefix='/api/repositories/'+record.id+'/pulls'
+                    previous,_=previews[(record.id,'squash')]
+                    await api(server,'POST',prefix+'/'+previous['id']+'/merge-preview',alice,{'expected_revision':1},409)
+                    checks.append('stale-merge-preview-refusal')
+                    source=repo.refs.read('refs/heads/feature').oid
+                    for method in ('git-default','ff-only','no-ff','squash'):
+                        branch='merge-'+method;ref='refs/heads/'+branch
+                        await git(alice_path,'switch','-C',branch,original.hex)
+                        if method in ('git-default','squash'):
+                            (alice_path/'base-only').write_bytes(('base-only '+method+'\n').encode())
+                            await git(alice_path,'add','base-only');await git(alice_path,'commit','-m','Independent base change')
+                        await git(alice_path,'push','origin','HEAD:'+ref,token=tokens[alice])
+                        base=repo.refs.read(ref).oid
+                        with Catalog(database) as catalog:
+                            version=catalog.branch_policy(Principal(alice),record.id).version
+                            catalog.set_branch_rule(Principal(alice),BranchRule(record.id,ref,require_review=True),expected_version=version,now=NOW+20)
+                        pull=await api(server,'POST',prefix,alice,{'title':'Integrate '+method,'base_ref':ref,'head_ref':'refs/heads/feature','method':method},201)
+                        path=prefix+'/'+pull['id']
+                        preview=await api(server,'POST',path+'/merge-preview',alice,{'expected_revision':1})
+                        proposal={'expected_revision':1,'proposal':preview['proposal']}
+                        await api(server,'POST',path+'/merge',outsider,proposal,404)
+                        await api(server,'POST',path+'/merge',alice,proposal,409)
+                        await api(server,'POST',path+'/reviews',bob,{'decision':'approve','expected_revision':1},201)
+                        result=await api(server,'POST',path+'/merge',alice,proposal)
+                        if result['status']!='completed' or result['target']!=preview['target']:
+                            raise AssertionError('checked merge did not publish its previewed target')
+                        target=repo.refs.read(ref).oid
+                        if repo.refs.read('refs/heads/feature').oid!=source:raise AssertionError('checked merge changed its source')
+                        native_tree=(await git(repo.git_dir,'merge-tree','--write-tree',base.hex,source.hex)).splitlines()[0].decode()
+                        if preview['tree']!=native_tree:raise AssertionError('checked merge tree differs from native Git')
+                        parents=(await git(repo.git_dir,'show','-s','--format=%P',target.hex)).decode().strip().split()
+                        if parents!=preview['parents']:raise AssertionError('published parents differ from preview')
+                        expected_parents=[base.hex] if method=='squash' else [base.hex,source.hex]
+                        if method=='ff-only':
+                            if target!=source:raise AssertionError('ff-only created a different commit')
+                        elif parents!=expected_parents:raise AssertionError('merge method produced incorrect parent topology')
+                        if (await api(server,'GET',path,bob))['state']!='merged':raise AssertionError('merged state was not recorded')
+                        await api(server,'POST',path+'/merge',alice,proposal,409)
+                        await git(bob_path,'fetch','origin',ref+':'+ref,token=tokens[bob])
+                        await git(repo.git_dir,'fsck','--strict','--no-dangling')
+                        checks.append(method+'-reviewed-http-native-tree-parents-source')
+                    await git(alice_path,'switch','feature')
+                else:
+                    for method in ('git-default','ff-only','no-ff','squash'):
+                        pull,preview=previews[(record.id,method)]
+                        path='/api/repositories/'+record.id+'/pulls/'+pull['id']
+                        current=await api(server,'POST',path+'/merge-preview',bob,{'expected_revision':1})
+                        if current!=preview:raise AssertionError('preview changed across restart without a new revision')
+                    checks.append(record.object_format+'-merge-previews-survive-restart')
                 await git(bob_path, 'fetch', 'origin', 'feature:refs/heads/feature', token=tokens[bob])
                 if (await git(bob_path, 'rev-parse', 'feature')).strip().decode() != repo.refs.resolve('refs/heads/feature').oid.hex:
                     raise AssertionError('second user did not fetch the durable feature tip')
