@@ -16,7 +16,7 @@ from .branch_policy import BranchPolicy, BranchRule, MAX_BRANCH_RULES, ref_patte
 
 
 APPLICATION_ID = 0x47434154
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 MIGRATIONS = {
     1: (
         "CREATE TABLE owners (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('user','organization')), slug TEXT NOT NULL UNIQUE)",
@@ -50,6 +50,16 @@ MIGRATIONS = {
         "CREATE TABLE webhooks (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL REFERENCES repositories(id), creator_id TEXT NOT NULL REFERENCES owners(id), url TEXT NOT NULL, credential_name TEXT NOT NULL, after_sequence INTEGER NOT NULL CHECK(after_sequence>=0), enabled INTEGER NOT NULL CHECK(enabled IN (0,1)))",
         "CREATE INDEX webhook_repository ON webhooks(repository_id,id)",
     ),
+    9: (
+        "CREATE TABLE merge_settings (repository_id TEXT PRIMARY KEY REFERENCES repositories(id), version INTEGER NOT NULL CHECK(version>0), default_method TEXT NOT NULL, methods TEXT NOT NULL)",
+        "CREATE TABLE merge_rules (repository_id TEXT NOT NULL REFERENCES repositories(id), pattern TEXT NOT NULL, methods TEXT NOT NULL, linear_history INTEGER NOT NULL CHECK(linear_history IN (0,1)), PRIMARY KEY(repository_id,pattern))",
+        "CREATE TABLE pull_requests (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL REFERENCES repositories(id), number INTEGER NOT NULL CHECK(number>0), author_id TEXT NOT NULL REFERENCES owners(id), title TEXT NOT NULL, body TEXT NOT NULL, base_ref TEXT NOT NULL, head_ref TEXT NOT NULL, base_oid TEXT NOT NULL, head_oid TEXT NOT NULL, method TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('open','closed','merged')), revision INTEGER NOT NULL CHECK(revision>0), ref_policy_version INTEGER NOT NULL CHECK(ref_policy_version>=0), merge_policy_version INTEGER NOT NULL CHECK(merge_policy_version>=0), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(repository_id,number))",
+        "CREATE INDEX pull_repository ON pull_requests(repository_id,number)",
+        "CREATE TABLE pull_comments (sequence INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, pull_id TEXT NOT NULL REFERENCES pull_requests(id), author_id TEXT NOT NULL REFERENCES owners(id), revision INTEGER NOT NULL CHECK(revision>0), body TEXT NOT NULL, created_at INTEGER NOT NULL)",
+        "CREATE INDEX pull_comment_page ON pull_comments(pull_id,sequence)",
+        "CREATE TABLE pull_reviews (sequence INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, pull_id TEXT NOT NULL REFERENCES pull_requests(id), author_id TEXT NOT NULL REFERENCES owners(id), revision INTEGER NOT NULL CHECK(revision>0), decision TEXT NOT NULL CHECK(decision IN ('approve','request-changes','comment')), body TEXT NOT NULL, created_at INTEGER NOT NULL)",
+        "CREATE INDEX pull_review_page ON pull_reviews(pull_id,sequence)",
+    ),
 }
 
 
@@ -78,10 +88,17 @@ class EventKind(StrEnum):
     RECEIVE_RECOVERED = "receive.recovered"
     WEBHOOK_CREATED = "webhook.created"
     WEBHOOK_CHANGED = "webhook.changed"
+    MERGE_POLICY_CHANGED = "merge-policy.changed"
+    PULL_CREATED = "pull.created"
+    PULL_REFRESHED = "pull.refreshed"
+    PULL_CLOSED = "pull.closed"
+    PULL_REOPENED = "pull.reopened"
+    PULL_COMMENTED = "pull.commented"
+    PULL_REVIEWED = "pull.reviewed"
 
 
 REPOSITORY_EVENTS = tuple(kind for kind in EventKind if kind.value.startswith(
-    ("repository.", "grant.", "ref-policy.", "receive.", "webhook.")))
+    ("repository.", "grant.", "ref-policy.", "receive.", "webhook.", "merge-policy.", "pull.")))
 
 
 @dataclass(frozen=True, slots=True)

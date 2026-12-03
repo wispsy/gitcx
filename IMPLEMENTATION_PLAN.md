@@ -1,5 +1,17 @@
 # Gitcx implementation plan
 
+## CAT-11 collaboration foundation (2 December 2026)
+
+[Pull-request services](docs/pull-requests.md) persist reviewed native commit
+snapshots, comments and revision-bound reviews with transactional audit/outbox
+records. Versioned merge settings distinguish Git-default (the initial default),
+fast-forward-only, no-fast-forward and squash policies. Branch restrictions
+intersect and stale tips/policies invalidate approvals. Escaped browser views
+and authenticated JSON routes expose this foundation. Checked publication
+requires the qualified bare
+merge API from Gitdx DX-34. The published backend selection remains unchanged
+until its separate release/integration gate.
+
 ## CAT-12 durable operations (1 December 2026)
 
 Current source adds explicit bounded job batches with per-consumer leases,
