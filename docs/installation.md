@@ -76,3 +76,9 @@ preview release are source work until separately published. Installed suites
 qualify snapshot/restore, revoked credentials, disabled delivery, quota admission,
 maintenance, retention proposals and restored two-user native workflows through
 the same artifact installation boundary.
+
+Windows installed qualification has a twenty-minute job budget: one independent
+artifact's 159-test suite measured 338 seconds before the previous ten-minute
+job limit interrupted the second artifact. Both complete artifact suites and
+native/HTTP acceptance remain required. Source jobs and Linux/macOS installed
+budgets remain ten minutes; existing check names and coverage are unchanged.
