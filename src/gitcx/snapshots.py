@@ -15,6 +15,7 @@ from gitdx import backup_repository, verify_backup
 from .catalog import APPLICATION_ID, SCHEMA_VERSION, timestamp
 from .domain import StorageId, identifier
 from .provisioning import GitdxBackend
+from .operations import Operations
 
 
 class SnapshotError(Exception):
@@ -144,6 +145,7 @@ def _verify_components(root, value, limits, check, git_limits):
     timestamp(value["created_at"])
     actual, total = _inventory(root, limits, check)
     if actual != value["inventory"]:raise SnapshotError("snapshot component hashes or inventory differ")
+    Operations(root)._load()
     with closing(_database(root/"catalog.sqlite3", immutable=True)) as connection:
         repositories = _catalog_rows(connection, limits)
         database_bytes = connection.execute("PRAGMA page_count").fetchone()[0]*connection.execute("PRAGMA page_size").fetchone()[0]
@@ -182,6 +184,15 @@ def verify_snapshot(path, *, limits=None, check=None, git_limits=None):
 
 
 def backup_data_root(source, target, *, offline=False, now=None, limits=None, check=None, git_limits=None):
+    """Back up in an externally established offline window, holding managed exclusion."""
+    if offline is not True:raise SnapshotError("an explicit offline maintenance window is required")
+    limits = limits or SnapshotLimits()
+    with Operations(source).offline_window(target,
+            reserve_bytes=limits.max_bytes+limits.max_manifest_bytes+4096*limits.max_entries, offline=offline):
+        return _backup_data_root(source, target, offline=offline, now=now, limits=limits, check=check, git_limits=git_limits)
+
+
+def _backup_data_root(source, target, *, offline=False, now=None, limits=None, check=None, git_limits=None):
     """Snapshot a fully quiescent root. ``offline=True`` asserts external exclusion.
 
     Stop HTTP writes, workers, recovery and every native/external writer first.
@@ -201,6 +212,8 @@ def backup_data_root(source, target, *, offline=False, now=None, limits=None, ch
         if {p.name for p in (source/"git").iterdir()} != {r["storage_id"]+".git" for r in repositories}:
             raise SnapshotError("reconcile unknown storage, staging or locks before backup")
         _fresh(target);(target/"git").mkdir(mode=0o700)
+        configuration = Operations(source)._load()
+        if configuration is not None:_write_receipt(target/"operations.json", configuration)
         backend = GitdxBackend(source/"git")
         for item in repositories:
             check();repo = backend.open_repository(StorageId(item["storage_id"]))

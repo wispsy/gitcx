@@ -17,6 +17,7 @@ from .permissions import PermissionDenied
 from .pull_requests import PullRequest, PullRequestService, PullState
 from .receive import default_receive_limits, preflight_receive
 from .ref_policy import RefPolicyService, RefReason
+from .operations import managed_operation
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,6 +164,7 @@ class MergeService:
                 "state":transaction.state.value,"journal_pending":transaction.journal_pending},
             "outcomes":[{"name":checked.pull.base_ref,"state":state}]}
 
+    @managed_operation("merge", reserve=lambda self:self.receive_limits.filesystem.max_reserved_bytes)
     def publish(self, actor, checked, *, cancel=None):
         if not isinstance(checked, CheckedMerge):raise TypeError("select a CheckedMerge")
         if self.catalog._connection.in_transaction:
@@ -233,6 +235,7 @@ class MergeService:
                        "ref_transaction":summary.get("ref_transaction")}
             with self.catalog.transaction():self.catalog._finish_receive(operation_id, unknown, now=int(self.clock()))
 
+    @managed_operation("merge-recovery", reserve=lambda self:self.receive_limits.filesystem.max_reserved_bytes)
     def recover(self, actor, operation_id, *, cancel=None):
         """Administer repository journal recovery; tie only the matching receipt."""
         if self.catalog._connection.in_transaction:

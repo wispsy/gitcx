@@ -14,7 +14,7 @@ from browser_fixtures import snapshots
 from test_permissions import OWNER, READER, repository
 
 
-class SnapshotTests(unittest.TestCase):
+class SnapshotFixture:
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.workspace = Path(self.temp.name);self.root = self.workspace/"source"
@@ -38,6 +38,7 @@ class SnapshotTests(unittest.TestCase):
         return {p.relative_to(self.root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in self.root.rglob("*") if p.is_file()}
 
+class SnapshotTests(SnapshotFixture, unittest.TestCase):
     def test_both_formats_catalog_permissions_audit_outbox_and_no_helpers(self):
         before = self.state()
         with patch("subprocess.Popen", side_effect=AssertionError("runtime helper")):
