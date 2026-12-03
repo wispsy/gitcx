@@ -77,8 +77,10 @@ qualify snapshot/restore, revoked credentials, disabled delivery, quota admissio
 maintenance, retention proposals and restored two-user native workflows through
 the same artifact installation boundary.
 
-Windows installed qualification has a twenty-minute job budget: one independent
-artifact's 159-test suite measured 338 seconds before the previous ten-minute
-job limit interrupted the second artifact. Both complete artifact suites and
+Windows installed qualification has a twenty-five-minute job budget. One
+artifact's 159-test suite measured 338 seconds before the original ten-minute
+limit interrupted the second artifact; the complete 174-test operations pair
+then passed in 19m56s. The selected limit retains headroom for runner variance.
+Both complete artifact suites and
 native/HTTP acceptance remain required. Source jobs and Linux/macOS installed
 budgets remain ten minutes; existing check names and coverage are unchanged.
