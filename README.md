@@ -1,8 +1,9 @@
 # gitcx
 
-Developer preview source candidate: **0.1.0a5**, paired with published `gitdx==0.1.0a3`.
+Published developer preview: **[0.1.0a5](https://pypi.org/project/gitcx/0.1.0a5/)**,
+paired with published `gitdx==0.1.0a3`.
 The [release history](https://github.com/wispsy/gitcx/releases) records published
-versions; a source version label does not establish publication.
+versions.
 The selected scope includes catalog storage, repository provisioning,
 authentication, the management API, bounded read-only smart HTTP and
 SHA-256-only hosted receive and checked merges on qualified Linux storage,
@@ -10,8 +11,7 @@ repository browsing, collaboration/reviews and explicitly selected durable jobs.
 Production qualification is unfinished. [Preview notes](docs/releases.md)
 record the supported scope and remaining gates.
 The project was renamed from Gittycat to avoid the existing npm command name.
-The published collaboration preview is `pip install "gitcx[http]==0.1.0a4"`;
-the operations candidate is available from source until separately published.
+Install the operations preview with `pip install "gitcx[http]==0.1.0a5"`.
 Use `import gitcx` and the `gitcx` command.
 See [migration instructions](docs/migration.md) for existing installations.
 [Wispsy Releases](https://github.com/orgs/wispsy/projects/31)

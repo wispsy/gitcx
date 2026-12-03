@@ -1,11 +1,12 @@
 # Developer previews
 
-## 0.1.0a5 candidate
+## 0.1.0a5
 
-This source candidate adds single-node operations to the published 0.1.0a4
+Published 3 December 2026 on [PyPI](https://pypi.org/project/gitcx/0.1.0a5/)
+and as a [GitHub prerelease](https://github.com/wispsy/gitcx/releases/tag/v0.1.0a5).
+This preview adds single-node operations to the published 0.1.0a4
 collaboration preview. Gitdx remains pinned to published 0.1.0a3 and the optional
-HTTP framework to Expose API 0.2.0. Package upload and release publication require
-separate owner authorization.
+HTTP framework to Expose API 0.2.0. Python 3.14+ is required.
 
 - Verified maintenance-window catalog/Git snapshots with bounded component
   manifests, native object closure and explicit external-writer exclusion.
@@ -22,8 +23,31 @@ separate owner authorization.
 The [qualification profile](alpha-qualification.md) states the selected formats,
 platforms, protocols and resource bounds. Untrusted SHA-1, other-platform hosted
 writes, external/native concurrent writers, atomic files-ref visibility,
-production server/proxy/TLS and public deployment remain outside this candidate.
+production server/proxy/TLS and public deployment remain outside this preview.
 SSH, LFS, registries, hosted CI and distributed storage require separate scope.
+
+The [release workflow](https://github.com/wispsy/gitcx/actions/runs/47135002121)
+built from `8aaddb942d8d1ad814c1181f23a7087a6cf23800`, independently qualified
+its selected wheel/sdist and uploaded that same pair through the configured
+Trusted Publisher. Both PyPI sizes and SHA-256 hashes match the release receipt
+and the prepared candidate:
+
+| Artifact | Bytes | SHA-256 |
+| --- | --- | --- |
+| `gitcx-0.1.0a5-py3-none-any.whl` | 81363 | `73e359578aeafec8b22936c607d5df95416698ec2ad65ea57973dbb673364f4b` |
+| `gitcx-0.1.0a5.tar.gz` | 169510 | `8c295cb786031fb627da38c304519b111029adb6350863477c1418407ba46715` |
+
+A clean package-index installation of `gitcx[http]==0.1.0a5` resolved the exact
+Gitdx/Expose API pair and passed dependency checks, isolated imports and CLI
+startup without Git on PATH. Focused installed restore/quota smokes passed in
+both native formats, including revoked credentials and disabled webhook replay.
+The six [main source/artifact profiles](https://github.com/wispsy/gitcx/actions/runs/47129148365)
+also passed for the selected source.
+
+Users may remain pinned to 0.1.0a4. Operational rollback uses a verified snapshot
+and a separate root; do not downgrade a live managed root. Restored credentials
+stay revoked and webhooks disabled until explicitly selected by the operator.
+The approved publication is package-only; no application was deployed.
 
 ## 0.1.0a4
 

@@ -1,9 +1,9 @@
 # Single-node forge qualification
 
-The 0.1.0a5 source candidate builds on published Gitcx 0.1.0a4 and selects
+Published Gitcx 0.1.0a5 builds on Gitcx 0.1.0a4 and selects
 published Gitdx 0.1.0a3 / optional Expose API 0.2.0 on Python 3.14+. This profile
-qualifies the selected single-node forge source; it does not establish public
-production hosting. Package publication and deployment remain separate gates.
+qualifies the selected single-node forge source and artifacts; it does not
+establish public production hosting. Public deployment remains a separate gate.
 
 | Surface | Selected support and evidence |
 | --- | --- |

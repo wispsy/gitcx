@@ -1,6 +1,6 @@
 # Qualified installation profile
 
-Source candidate 0.1.0a5 selects published `gitdx==0.1.0a3` in `pyproject.toml`
+Published Gitcx 0.1.0a5 selects published `gitdx==0.1.0a3` in `pyproject.toml`
 and `uv.lock`. [backend-sources.json](backend-sources.json) records the published
 version, source, release evidence and exact artifact hashes. Installed acceptance
 requires the selected version from a package-index installation and refuses
@@ -8,6 +8,10 @@ direct Git/archive installs. The receipt's source commit is linked through the
 published release manifest; it is not inferred from PEP 610 metadata.
 Use `uv sync --locked` for development; no absolute sibling paths are resolved.
 This is a developer preview; production qualification is unfinished.
+
+Install the selected published preview with `pip install "gitcx[http]==0.1.0a5"`
+on Python 3.14+. Omit `[http]` for the core profile. The [release record](releases.md#010a5)
+links publication qualification and the exact PyPI artifact hashes.
 
 Managed bare storage requires native SHA-1/SHA-256 init/open and the capabilities
 `objects.read`, `objects.write`, `refs.read`, `refs.update`. `RepositoryService`
@@ -70,12 +74,11 @@ claim. Python and dependency pins remain unchanged. Supported
 runner labels are documented in the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
 The backend must expose both selected bare merge capabilities before managed
-storage is reported ready. Actual published artifact hashes and source/release
-qualification are recorded in `backend-sources.json`. Operations added after the
-preview release are source work until separately published. Installed suites
-qualify snapshot/restore, revoked credentials, disabled delivery, quota admission,
-maintenance, retention proposals and restored two-user native workflows through
-the same artifact installation boundary.
+storage is reported ready. Actual backend artifact hashes and source/release
+qualification are recorded in `backend-sources.json`. The published 0.1.0a5
+suites qualify snapshot/restore, revoked credentials, disabled delivery, quota
+admission, maintenance, retention proposals and restored two-user native workflows
+through the same artifact installation boundary.
 
 Windows installed qualification has a twenty-five-minute job budget. One
 artifact's 159-test suite measured 338 seconds before the original ten-minute
