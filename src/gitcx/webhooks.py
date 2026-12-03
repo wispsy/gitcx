@@ -16,6 +16,7 @@ from .authentication import TokenAuth
 from .catalog import CatalogConflict, EventKind, page, timestamp
 from .domain import Action, Principal, identifier
 from .jobs import JobQueue, PermanentJobError, Worker, WorkerLimits, consumer_name
+from .operations import managed_operation
 from .permissions import PermissionDenied
 
 
@@ -210,6 +211,7 @@ class WebhookService:
             if status in (408, 429) or status >= 500:raise ConnectionError("delivery temporarily refused")
             raise PermanentJobError("delivery permanently refused")
 
+    @managed_operation("worker")
     def run_once(self, webhook_id):
         outcomes = []
         queue = JobQueue(self.catalog, limits=replace(self.limits, max_jobs=1))

@@ -16,6 +16,7 @@ from .catalog import EventKind
 from .domain import Action
 from .permissions import PermissionDenied
 from .ref_policy import RefPolicyService
+from .operations import managed_operation
 
 
 def default_receive_limits():
@@ -80,6 +81,7 @@ class ReceiveService:
             self._authorized(actor, repository_id)
         return encode_packet(Packet(data=b'# service=git-receive-pack\n'))+encode_packet(FLUSH)+data
 
+    @managed_operation("receive", reserve=lambda self:self.limits.filesystem.max_reserved_bytes)
     def receive(self, actor, repository_id, body, *, cancel=None):
         with self.catalog.transaction():
             actor, record = self._authorized(actor, repository_id)
@@ -134,6 +136,7 @@ class ReceiveService:
             wire = encode_report_status(report, request.commands, repo.object_format, version=version, limits=self.protocol)
         return HostedReceiveResult(operation, result, wire)
 
+    @managed_operation("receive-recovery", reserve=lambda self:self.limits.filesystem.max_reserved_bytes)
     def recover(self, actor, repository_id, *, cancel=None):
         """Explicit administrator recovery; never adopt lockfiles or orphans."""
         with self.catalog.transaction():

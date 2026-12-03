@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 from importlib import metadata
+from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,9 @@ from gitdx import Blob, Commit, Repository, Tree, TreeEntry
 import gitdx.confined_fs as storage_profile
 from gitcx import (AccessGrant, Action, BranchRule, Catalog, GitdxBackend, Owner, Permission,
                      Principal, RepositoryRecord, RepositoryService, Slug, StorageId, TokenAuth,
-                     Visibility, create_app)
+                     Visibility, create_app, AuthenticationError, DestinationPolicy, Operations,
+                     QuotaPolicy, SnapshotLimits, WebhookService, backup_data_root,
+                     restore_snapshot, verify_snapshot)
 
 
 NOW = 1_700_000_000
@@ -83,6 +86,8 @@ async def run_acceptance(*, read_only=False):
     with tempfile.TemporaryDirectory(prefix='gitcx-acceptance-') as tmp:
         root = Path(tmp);data = root/'data';database = data/'catalog.sqlite3';backend = GitdxBackend(data/'git')
         alice, bob, outsider = (uuid.uuid4().hex for _ in range(3));tokens = {}
+        hook_policy = DestinationPolicy({'http://127.0.0.1:9':'127.0.0.1'}, allow_loopback_http=True)
+        hook_id = uuid.uuid4().hex
         with Catalog(database) as catalog:
             for user, slug in ((alice, 'alice'), (bob, 'bob'), (outsider, 'outsider')):
                 catalog.create_account(user, Slug(slug), now=NOW)
@@ -94,6 +99,13 @@ async def run_acceptance(*, read_only=False):
                 RepositoryService(catalog, backend).create(Principal(alice), record, now=NOW+1)
                 catalog.grant(Principal(alice), AccessGrant(record.id, bob, Permission.WRITE), now=NOW+2)
                 records.append(record)
+            WebhookService(catalog, hook_policy, credentials=lambda _:b'k'*32).configure(
+                Principal(alice), hook_id, records[0].id, url='http://127.0.0.1:9/events',
+                credential_name='ephemeral-acceptance', now=NOW+3, after=0)
+        retained = root/'snapshots';retained.mkdir()
+        operations = Operations(data)
+        quota = QuotaPolicy(max_bytes=4*1024**3, min_free_bytes=16*1024**2)
+        operations.configure(quota, retained_roots=(retained,), offline=True)
         app = create_app(data, clock=lambda: NOW+10)
 
         async def git(path, *args, token=None):
@@ -119,6 +131,24 @@ async def run_acceptance(*, read_only=False):
             status=int(headers.split(b'\r\n',1)[0].split()[1])
             if status!=expected:raise AssertionError('collaboration API returned an unexpected status: '+str(status))
             return json.loads(payload)
+
+        async def browser(server, record):
+            host, port = server.sockets[0].getsockname()[:2]
+            def read(user):
+                connection = HTTPConnection(host, port, timeout=30)
+                try:
+                    connection.request('GET', '/repos/'+record.id+'/pulls',
+                        headers={'Authorization':'Bearer '+tokens[user]})
+                    response = connection.getresponse();body = response.read(1024*1024+1)
+                    return response.status, {name.lower():value for name,value in response.getheaders()}, body
+                finally:connection.close()
+            status, headers, body = await asyncio.to_thread(read, bob)
+            if (status != 200 or len(body) > 1024*1024 or b'&lt;script&gt;unsafe&lt;/script&gt;' not in body
+                    or b'<script>' in body or headers.get('x-content-type-options') != 'nosniff'
+                    or "default-src 'none'" not in headers.get('content-security-policy', '')):
+                raise AssertionError('restored browser page lost escaping or isolation headers')
+            if (await asyncio.to_thread(read, outsider))[0] != 404:
+                raise AssertionError('restored browser page exposed private collaboration')
 
         clients = {};previews={}
         async with serve(app, host='127.0.0.1', port=0, request_timeout=30) as server:
@@ -159,7 +189,7 @@ async def run_acceptance(*, read_only=False):
                 checks.append(record.object_format+'-authorized-fetch-and-outsider-concealment')
                 prefix='/api/repositories/'+record.id+'/pulls'
                 for method in ('git-default','ff-only','no-ff','squash'):
-                    pull=await api(server,'POST',prefix,alice,{'title':'Preview '+method,'base_ref':'refs/heads/main','head_ref':'refs/heads/feature','method':method},201)
+                    pull=await api(server,'POST',prefix,alice,{'title':'Preview <script>unsafe</script> '+method,'base_ref':'refs/heads/main','head_ref':'refs/heads/feature','method':method},201)
                     path=prefix+'/'+pull['id']
                     await api(server,'POST',path+'/reviews',bob,{'decision':'approve','expected_revision':1},201)
                     preview=await api(server,'POST',path+'/merge-preview',bob,{'expected_revision':1})
@@ -171,6 +201,36 @@ async def run_acceptance(*, read_only=False):
                         {'expected_revision':1,'proposal':preview['proposal']},409)
                     checks.append(record.object_format+'-merge-write-profile-refusal')
                 checks.append(record.object_format+'-all-method-merge-previews')
+            operations.maintenance(True)
+            await api(server, 'GET', '/api/repositories', alice, expected=503)
+            checks.append('maintenance-active-user-refusal')
+        # Every fixture writer/listener is now stopped. Snapshot the same
+        # catalog/Git state and run the second lifecycle against an isolated restore.
+        snapshot = retained/'complete'
+        snapshot_limits = SnapshotLimits(max_bytes=16*1024**2, max_entries=10_000, max_manifest_bytes=1024**2)
+        saved = backup_data_root(data, snapshot, offline=True, now=NOW+14, limits=snapshot_limits)
+        if verify_snapshot(snapshot, limits=snapshot_limits) != saved:raise AssertionError('snapshot verification changed its identity')
+        historical_tokens = dict(tokens)
+        data = root/'restored';database = data/'catalog.sqlite3'
+        restored = restore_snapshot(snapshot, data, now=NOW+15, limits=snapshot_limits)
+        backend = GitdxBackend(data/'git')
+        if restored.revoked_credentials != 3 or restored.disabled_webhooks != 1:
+            raise AssertionError('restore did not apply the fresh-credential/delivery policy')
+        new_retained = root/'restored-snapshots';new_retained.mkdir()
+        Operations(data).configure(quota, retained_roots=(new_retained,), offline=True)
+        Operations(data).maintenance(False)
+        with Catalog(database) as catalog:
+            for user, old in historical_tokens.items():
+                try:TokenAuth(catalog).authenticate(old, now=NOW+16)
+                except AuthenticationError:pass
+                else:raise AssertionError('restore revived a historical credential')
+                tokens[user] = TokenAuth(catalog).issue(Principal(user), scopes={Action.ADMIN}, expires_at=NOW+3600, now=NOW+16).reveal()
+            class NoDelivery:
+                def post(self, *args):raise AssertionError('restore replayed outbound delivery')
+            if WebhookService(catalog, hook_policy, credentials=lambda _:b'k'*32, transport=NoDelivery()).run_once(hook_id):
+                raise AssertionError('restored webhook claimed historical events')
+        checks.extend(('snapshot-manifest-native-verification', 'isolated-restore-fresh-token-policy',
+                       'restored-permission-no-outbound-replay', 'quota-admitted-writes'))
         # A new app/backend/catalog lifecycle uses the same durable state. The
         # listener remains loopback-only and may receive another ephemeral port.
         app = create_app(data, clock=lambda: NOW+20)
@@ -250,6 +310,8 @@ async def run_acceptance(*, read_only=False):
                     config = (client/'.git/config').read_text()
                     if any(token in config for token in tokens.values()): raise AssertionError('credential persisted in client config')
                 checks.append(record.object_format+'-restart-fetch-fsck')
+                await browser(server, record)
+                checks.append(record.object_format+'-restored-browser-pages-and-concealment')
         with Catalog(database) as catalog:
             for record in records:
                 events = catalog.repository_events(Principal(alice), record.id)
@@ -260,9 +322,10 @@ async def run_acceptance(*, read_only=False):
         checks.extend(('credential-non-persistence', 'durable-catalog-audit'))
         return {'schema_version': 1, 'profile': 'read-only-native' if read_only else 'hosted-sha256-linux',
                 'packages': selected, 'git': (await git(root, '--version')).decode().strip(),
-                'checks': checks, 'limits': {'request_bytes': 16*1024*1024, 'commands': 128, 'engine_seconds': 30},
+                'checks': checks, 'limits': {'request_bytes': 16*1024*1024, 'commands': 128, 'engine_seconds': 30,
+                                           'quota_bytes':quota.max_bytes, 'min_free_bytes':quota.min_free_bytes},
                 'unsupported': ['untrusted-sha1', 'unqualified-platform-writes', 'atomic-files-ref-visibility',
-                                'global-quotas', 'public-deployment']}
+                                'filesystem-hard-quotas', 'external-native-writers', 'public-deployment']}
 
 
 def main():
