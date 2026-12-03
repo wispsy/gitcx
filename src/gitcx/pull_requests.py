@@ -200,12 +200,17 @@ class PullRequestService:
             raise CatalogConflict("pull request revision changed")
         if expected_revision >= 0x7ffffffffffffffe:raise CatalogConflict("pull request revision limit reached")
 
+    def _editable(self, row):
+        if self.catalog._connection.execute("SELECT 1 FROM pull_merges WHERE pull_id=? AND active=1", (row["id"],)).fetchone():
+            raise CatalogConflict("resolve the pending merge outcome before changing the request")
+
     def refresh(self, actor, pull_id, *, expected_revision, method=None):
         now = int(self.clock());timestamp(now)
         with self.catalog.transaction():
             row = self._row(pull_id)
             with self._authorized(actor, row["repository_id"], Action.WRITE) as (actor, record):
                 self._expected(row, expected_revision)
+                self._editable(row)
                 if row["state"] != "open":raise CatalogConflict("refresh requires an open pull request")
                 values = self._snapshot(actor, record, row["base_ref"], row["head_ref"], row["method"] if method is None else method)
                 base, head, selected, ref_version, merge_version = values
@@ -224,6 +229,7 @@ class PullRequestService:
             row = self._row(pull_id)
             with self._authorized(actor, row["repository_id"], Action.WRITE) as (actor, record):
                 self._expected(row, expected_revision)
+                self._editable(row)
                 if row["state"] == "merged":raise CatalogConflict("merged requests cannot be reopened")
                 wanted = "open" if open else "closed"
                 if row["state"] == wanted:return self._record(row, record)

@@ -3,8 +3,8 @@
 Current source provides durable pull-request records, comments, reviews and
 versioned merge-method settings through explicit Python services. Managed Git
 refs remain authoritative; the catalog stores reviewed snapshots, not a second
-branch-tip database. Checked merge publication is a separate integration step
-requiring the qualified bare merge API from Gitdx DX-34.
+branch-tip database. Checked merge publication uses the qualified bare merge
+API from Gitdx with current collaboration and authorization checks.
 
 `MergeService.prepare(actor, pull_id, expected_revision=...)` previews the exact
 native target, tree and parents through the published Gitdx backend. It writes
@@ -103,13 +103,43 @@ comments and 1000 reviews. NUL is refused. Text remains text for escaped
 presentation. Credential activity/scope and repository grants are refreshed
 through the shared authentication policy.
 
-Schema 9 upgrades preserve the existing catalog. Request/settings mutations,
+Schema 10 upgrades preserve the existing catalog. Request/settings mutations,
 audit events and outbox rows share one SQLite transaction. Expected revisions
 and serialized numbering handle competing writers; an audit failure rolls back
-the associated state. The foundation does not write Git refs or mark a request
-merged. Comparison/review summaries are advisory; publication must repeat
+the associated state. Comparison/review summaries are advisory; publication repeats
 authorization, current protections, method eligibility, reviews and both
 expected tips under the catalog/ref locks.
+
+## Checked publication and recovery
+
+`MergeService.publish(actor, checked)` recomputes the canonical proposal, refreshes
+write credentials/grants and current reviews, and retains catalog exclusion
+before acquiring both engine ref locks. Required reviews need a fresh approval
+from another current writer; current change requests block publication. Matching
+method/protection rules and actual linear topology remain enforced. Ordinary
+receive-pack continues to refuse review-required pushes.
+
+Hosted publication retains SHA-256-only qualified Linux storage and explicit
+untrusted ingestion. Only the destination changes; the source branch is guarded
+read-only. Already-integrated heads require explicit closure instead of a new
+publication. This is not an atomic transaction between Git refs and the catalog.
+Default preview tree/content and pack bytes are capped to the selected receive
+wire budget (16 MiB); callers can select typed engine budgets explicitly.
+
+Each attempt has a durable receive receipt linked to its pull revision, method,
+fingerprint, exact target/tree and resulting parents. Only an accepted matching
+Git transaction marks the request merged and emits its merge/index event.
+Rejected attempts leave it open. Unknown/prepared attempts block another merge
+in the repository and block refreshing or closing that request until resolved.
+Discussion history remains available.
+
+`MergeService.operation()` reads a freshly authorized receipt. Administrators can
+explicitly call `recover()` for repository ref-journal recovery; a recovered
+transaction only completes this merge when its recorded ID matches. An observed
+accepted receipt retained after catalog finalization failure can be completed
+without guessing from later branch tips. A crash with no tied Git receipt stays
+unknown and needs owner reconciliation. Engine recovery retains its refusal of
+foreign locks, corrupt journals and later conflicting ref edits.
 
 ## HTTP and browser views
 

@@ -16,7 +16,7 @@ from .branch_policy import BranchPolicy, BranchRule, MAX_BRANCH_RULES, ref_patte
 
 
 APPLICATION_ID = 0x47434154
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 MIGRATIONS = {
     1: (
         "CREATE TABLE owners (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('user','organization')), slug TEXT NOT NULL UNIQUE)",
@@ -60,6 +60,11 @@ MIGRATIONS = {
         "CREATE TABLE pull_reviews (sequence INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, pull_id TEXT NOT NULL REFERENCES pull_requests(id), author_id TEXT NOT NULL REFERENCES owners(id), revision INTEGER NOT NULL CHECK(revision>0), decision TEXT NOT NULL CHECK(decision IN ('approve','request-changes','comment')), body TEXT NOT NULL, created_at INTEGER NOT NULL)",
         "CREATE INDEX pull_review_page ON pull_reviews(pull_id,sequence)",
     ),
+    10: (
+        "CREATE TABLE pull_merges (operation_id TEXT PRIMARY KEY REFERENCES receive_operations(id), pull_id TEXT NOT NULL REFERENCES pull_requests(id), repository_id TEXT NOT NULL REFERENCES repositories(id), revision INTEGER NOT NULL, method TEXT NOT NULL, fingerprint TEXT NOT NULL, target TEXT NOT NULL, tree TEXT NOT NULL, parents TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1)))",
+        "CREATE UNIQUE INDEX active_pull_merge ON pull_merges(repository_id) WHERE active=1",
+        "CREATE INDEX pull_merge_history ON pull_merges(pull_id,operation_id)",
+    ),
 }
 
 
@@ -95,6 +100,7 @@ class EventKind(StrEnum):
     PULL_REOPENED = "pull.reopened"
     PULL_COMMENTED = "pull.commented"
     PULL_REVIEWED = "pull.reviewed"
+    PULL_MERGED = "pull.merged"
 
 
 REPOSITORY_EVENTS = tuple(kind for kind in EventKind if kind.value.startswith(
