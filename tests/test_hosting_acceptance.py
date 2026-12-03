@@ -37,6 +37,8 @@ class HostingAcceptanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(receipt['profile'], 'hosted-sha256-linux')
         self.assertIn('native-push-after-restart', receipt['checks'])
         self.assertIn('protected-and-outsider-push-refusal', receipt['checks'])
+        for method in ('git-default','ff-only','no-ff','squash'):
+            self.assertIn(method+'-reviewed-http-native-tree-parents-source',receipt['checks'])
         self.assertIn('sha1-write-refusal', receipt['checks'])
         profile = json.loads((Path(__file__).resolve().parents[1]/'docs/backend-sources.json').read_text())
         self.assertEqual(receipt['packages']['gitdx']['commit'], profile['gitdx']['commit'])
@@ -50,4 +52,6 @@ class HostingAcceptanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(receipt['profile'], 'read-only-native')
         self.assertIn('sha1-restart-fetch-fsck', receipt['checks'])
         self.assertIn('sha256-restart-fetch-fsck', receipt['checks'])
+        self.assertIn('sha1-all-method-merge-previews',receipt['checks'])
+        self.assertIn('sha256-merge-previews-survive-restart',receipt['checks'])
         self.assertNotIn('native-commit-push-main', receipt['checks'])

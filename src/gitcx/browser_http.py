@@ -7,17 +7,18 @@ import threading
 from urllib.parse import urlencode
 
 from expose_api import HTMLResponse, Response
-from gitdx import GitdxError
+from gitdx import GitdxError, MergeRefused, UnsafePath, UnsupportedFormat
 from gitdx.object_store import MissingObject, ObjectLimitExceeded
 
 from .authentication import AuthenticationError, TokenAuth
 from .browsing import BrowserLimits, BrowserNotFound, BrowserService
-from .catalog import Catalog
+from .catalog import Catalog, CatalogConflict
 from .domain import Action, Principal, identifier
 from .git_http import _credential
 from .permissions import PermissionDenied
 from .merge_policy import MergeMethod, MergePolicyService
-from .pull_requests import PullRequestService, ReviewDecision
+from .pull_requests import PullRequestService, PullState, ReviewDecision
+from .merging import MergeService
 
 
 _HEADERS = {
@@ -247,7 +248,25 @@ def install_browser_routes(app, database, *, clock, limits=None, max_reads=4):
         page.add("<pre>" + _text(pull.body) + "</pre>")
         if view.stale:page.add('<p role="status">This comparison is stale. Refresh it before reviewing or merging.</p>')
         page.add("<p>Current approvals: " + str(len(summary.approvals)) + " · Changes requested: " + str(len(summary.changes_requested)) + "</p>")
-        page.add('<p class="muted">Merging is not available in this preview.</p>')
+        merging=MergeService(catalog,app.state["backend"],clock=clock,receive_limits=app.state["merge_receive_limits"])
+        if pull.state is PullState.OPEN and not view.stale:
+            slots=app.state["merge_slots"]
+            if slots.acquire(blocking=False):
+                try:
+                    checked=merging.prepare(actor,pull.id,expected_revision=pull.revision)
+                    page.add("<h2>Merge preview</h2><p>"+_text(method_names[pull.method])+" · "+_text(checked.prepared.plan.state)+"</p>")
+                    page.add("<p>Result tree: <code>"+_text(checked.commit.tree.hex)+"</code></p><p>Parents: "+
+                        " ".join("<code>"+_text(p.hex)+"</code>" for p in checked.commit.parents)+"</p>")
+                except (CatalogConflict,MergeRefused,UnsafePath,UnsupportedFormat):page.add("<p>Selected method cannot integrate this comparison. Refresh the proposal or resolve source conflicts.</p>")
+                except ObjectLimitExceeded:page.add("<p>Merge preview exceeds the selected resource limits.</p>")
+                finally:slots.release()
+            else:page.add("<p>Merge preview capacity reached. Try again shortly.</p>")
+        elif pull.state is PullState.MERGED:
+            row=catalog._connection.execute("SELECT m.operation_id FROM pull_merges m JOIN receive_operations r ON r.id=m.operation_id WHERE m.pull_id=? AND r.status='completed' LIMIT 1",(pull.id,)).fetchone()
+            if row:
+                operation=merging.operation(actor,row[0])
+                page.add("<p>Merged commit: "+_link(operation["target"],_url(record,"commit",revision=operation["target"]))+"</p>")
+        page.add('<p class="muted">Use the authenticated merge API to publish a reviewed proposal. These pages are read-only.</p>')
         changes(page, view.snapshot)
 
         def author(user_id):
