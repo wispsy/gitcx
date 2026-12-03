@@ -11,6 +11,7 @@ from gitdx import Repository
 from .backend import BackendMismatch, RepositoryInfo, REQUIRED_CAPABILITIES, require_backend_info
 from .domain import Action, RepositoryRecord, StorageId
 from .permissions import PermissionDenied
+from .operations import managed_operation
 
 
 class ProvisioningError(Exception):
@@ -57,6 +58,7 @@ class GitdxBackend:
             raise BackendMismatch("backend lacks the selected bare merge API")
         return RepositoryInfo(repo.object_format.value,True,REQUIRED_CAPABILITIES)
 
+    @managed_operation("provision", root=lambda self:self.root.parent)
     def create(self, storage_id, *, object_format):
         if object_format not in ("sha1","sha256"):raise ValueError("unsupported native object format")
         path=self._path(storage_id)
@@ -95,11 +97,13 @@ class HostedRepository:
 class RepositoryService:
     def __init__(self,catalog,backend):self.catalog,self.backend=catalog,backend
 
+    @managed_operation("provision")
     def create(self,actor,record,*,now):
         state=self.catalog.reserve_repository(actor,record,now=now)
         if state=="ready":return self.open(actor,record.id,action=Action.ADMIN)
         return self.recover(actor,record.id,now=now)
 
+    @managed_operation("provision")
     def recover(self,actor,repository_id,*,now):
         with self.catalog.transaction():
             record=self.catalog.provisioning_record(actor,repository_id)

@@ -1,5 +1,30 @@
 # Developer previews
 
+## 0.1.0a5 candidate
+
+This source candidate adds single-node operations to the published 0.1.0a4
+collaboration preview. Gitdx remains pinned to published 0.1.0a3 and the optional
+HTTP framework to Expose API 0.2.0. Package upload and release publication require
+separate owner authorization.
+
+- Verified maintenance-window catalog/Git snapshots with bounded component
+  manifests, native object closure and explicit external-writer exclusion.
+- Isolated restores preserve permissions, collaboration and audit/outbox/job
+  history, revoke active credentials and disable webhooks. Incomplete targets
+  cannot serve; fresh trusted-local tokens restore access after verification.
+- Explicit single-node writer admission, quota/free-space reservations,
+  maintenance, crash reconciliation and retained-snapshot proposals. No automatic
+  deletion or expiry. Admission budgets do not establish filesystem hard quotas.
+- Source/wheel/sdist acceptance uses real native Git and HTTP browser/API clients
+  against restored roots, including two-user reviews and all four merge methods,
+  private-access refusal, escaped pages and disabled outbound replay.
+
+The [qualification profile](alpha-qualification.md) states the selected formats,
+platforms, protocols and resource bounds. Untrusted SHA-1, other-platform hosted
+writes, external/native concurrent writers, atomic files-ref visibility,
+production server/proxy/TLS and public deployment remain outside this candidate.
+SSH, LFS, registries, hosted CI and distributed storage require separate scope.
+
 ## 0.1.0a4
 
 This collaboration milestone selects published `gitdx==0.1.0a3` and retains

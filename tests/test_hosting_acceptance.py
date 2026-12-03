@@ -40,6 +40,10 @@ class HostingAcceptanceTests(unittest.IsolatedAsyncioTestCase):
         for method in ('git-default','ff-only','no-ff','squash'):
             self.assertIn(method+'-reviewed-http-native-tree-parents-source',receipt['checks'])
         self.assertIn('sha1-write-refusal', receipt['checks'])
+        self.assertIn('sha256-restored-browser-pages-and-concealment',receipt['checks'])
+        for check in ('maintenance-active-user-refusal', 'snapshot-manifest-native-verification',
+                      'isolated-restore-fresh-token-policy', 'restored-permission-no-outbound-replay', 'quota-admitted-writes'):
+            self.assertIn(check, receipt['checks'])
         profile = json.loads((Path(__file__).resolve().parents[1]/'docs/backend-sources.json').read_text())
         self.assertEqual(receipt['packages']['gitdx']['commit'], profile['gitdx']['commit'])
         self.assertEqual(receipt['packages']['gitdx']['source_kind'], 'pypi')
@@ -54,4 +58,6 @@ class HostingAcceptanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('sha256-restart-fetch-fsck', receipt['checks'])
         self.assertIn('sha1-all-method-merge-previews',receipt['checks'])
         self.assertIn('sha256-merge-previews-survive-restart',receipt['checks'])
+        self.assertIn('isolated-restore-fresh-token-policy',receipt['checks'])
+        self.assertIn('sha1-restored-browser-pages-and-concealment',receipt['checks'])
         self.assertNotIn('native-commit-push-main', receipt['checks'])

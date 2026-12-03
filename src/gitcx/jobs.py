@@ -7,6 +7,7 @@ import uuid
 
 from .catalog import AuditEvent, EventKind, OutboxJob, REPOSITORY_EVENTS, page, timestamp
 from .domain import Action, identifier
+from .operations import managed_operation
 
 
 def consumer_name(value):
@@ -173,6 +174,7 @@ class Worker:
         if not callable(clock):raise TypeError("clock must be callable")
         self.queue, self.handlers, self.clock = queue, dict(handlers), clock
 
+    @managed_operation("worker", root=lambda self:self.queue.catalog.path.parent)
     def run_once(self, **selection):
         results = []
         for _ in range(self.queue.limits.max_jobs):

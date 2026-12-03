@@ -13,7 +13,8 @@ from gitdx import backup_repository, verify_backup
 from .catalog import EventKind, timestamp
 from .domain import StorageId
 from .provisioning import GitdxBackend
-from .snapshots import (SnapshotLimits, _database, _fresh, _load_snapshot,
+from .operations import Operations
+from .snapshots import (SnapshotError, SnapshotLimits, _database, _fresh, _load_snapshot,
                         _separate, _write_receipt, verify_snapshot)
 
 
@@ -40,6 +41,11 @@ def restore_snapshot(snapshot, target, *, now=None, limits=None, check=None, git
     _write_receipt(marker, {"version":1, "snapshot_sha256":digest})
     (target/"git").mkdir(mode=0o700)
     backend = GitdxBackend(target/"git")
+    configuration = Operations(source)._load()
+    if configuration is not None:
+        # Restores must never account or mutate the live source's retained paths.
+        configuration["retained_roots"] = [];configuration["maintenance"] = True
+        _write_receipt(target/"operations.json", configuration)
     for item in value["repositories"]:
         check();path = target/"git"/(item["storage_id"]+".git")
         repo = verify_backup(source/"git"/path.name, limits=git_limits, check=check)
@@ -59,11 +65,13 @@ def restore_snapshot(snapshot, target, *, now=None, limits=None, check=None, git
                     (event_id, kind.value, resource_id, now))
                 connection.execute("INSERT INTO outbox(id,event_id,kind,resource_id) VALUES(?,?,'catalog.changed',?)",
                     (uuid.uuid4().hex, event_id, resource_id))
-            credentials = connection.execute("SELECT id FROM credentials WHERE revoked_at IS NULL").fetchall()
+            credentials = connection.execute("SELECT id FROM credentials WHERE revoked_at IS NULL LIMIT ?", (limits.max_entries+1,)).fetchall()
+            if len(credentials) > limits.max_entries:raise SnapshotError("restore credential count exceeds limit")
             for (credential_id,) in credentials:
                 check();connection.execute("UPDATE credentials SET revoked_at=max(created_at,?) WHERE id=?", (now, credential_id))
                 event(EventKind.CREDENTIAL_REVOKED, credential_id)
-            hooks = connection.execute("SELECT id,repository_id FROM webhooks WHERE enabled=1").fetchall()
+            hooks = connection.execute("SELECT id,repository_id FROM webhooks WHERE enabled=1 LIMIT ?", (limits.max_entries+1,)).fetchall()
+            if len(hooks) > limits.max_entries:raise SnapshotError("restore webhook count exceeds limit")
             for hook_id, repository_id in hooks:
                 check();connection.execute("UPDATE webhooks SET enabled=0 WHERE id=?", (hook_id,))
                 event(EventKind.WEBHOOK_CHANGED, repository_id)

@@ -17,6 +17,8 @@ from .pull_requests import PullComment, PullComparison, PullRequest, PullRequest
 from .merging import CheckedMerge, MergeService
 from .snapshots import SnapshotError, SnapshotInfo, SnapshotLimits, backup_data_root, verify_snapshot
 from .restoration import RestoreInfo, restore_snapshot
+from .operations import OperationBudgetExceeded, Operations, OperationsError, QuotaExceeded, QuotaPolicy
+from .retention import RetentionPlan, retention_plan
 
 __all__ = ["AccessGrant", "Action", "Membership", "OrganizationRole", "Owner", "OwnerKind",
            "Permission", "Principal", "RepositoryRecord", "Slug", "StorageId", "Visibility",
@@ -36,6 +38,8 @@ __all__ += ["PullComment", "PullComparison", "PullRequest", "PullRequestService"
 __all__ += ["CheckedMerge", "MergeService"]
 __all__ += ["SnapshotError", "SnapshotInfo", "SnapshotLimits", "backup_data_root", "verify_snapshot"]
 __all__ += ["RestoreInfo", "restore_snapshot"]
+__all__ += ["OperationBudgetExceeded", "Operations", "OperationsError", "QuotaExceeded", "QuotaPolicy"]
+__all__ += ["RetentionPlan", "retention_plan"]
 __all__ += ["create_app"]
 
 

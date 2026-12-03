@@ -115,7 +115,8 @@ def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=
     def conflict(request, exception):return error(409, "conflict", "catalog change conflicts with existing state")
 
     def unavailable(request, exception):return error(503, "unavailable", "service unavailable")
-    for kind in (BackendMismatch, ProvisioningError, GitdxError, OSError, sqlite3.Error):
+    from .operations import OperationsError
+    for kind in (BackendMismatch, ProvisioningError, GitdxError, OSError, sqlite3.Error, OperationsError):
         app.exception_handler(kind)(unavailable)
     def invalid(request, exception):return error(400, "invalid_request", "invalid request")
     for kind in (ValueError, TypeError, KeyError):app.exception_handler(kind)(invalid)

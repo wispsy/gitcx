@@ -1,7 +1,7 @@
 # Local two-user hosting acceptance
 
 Install the selected preview profile with `uv sync --locked --all-extras`.
-The published Gitdx 0.1.0a2 artifacts, source commit and released Expose API
+The published Gitdx 0.1.0a3 artifacts, source commit and released Expose API
 source/version are recorded in [backend-sources.json](backend-sources.json).
 The runner verifies the installed engine version and package-index provenance,
 refusing direct Git/archive installations. Its source commit is linked through
@@ -16,8 +16,13 @@ uv run --frozen --all-extras python scripts/accept_hosting.py --output /tmp/host
 The runner creates a temporary catalog, two private repositories, two authorized
 accounts and an outsider, and binds only an ephemeral loopback listener. Real
 stock Git clients clone an empty SHA-256 repository, create/commit/push main,
-push a feature branch, and fetch it as the second user. A new app/catalog/backend
-lifecycle on the same durable data accepts another feature push; the second
+push a feature branch, and fetch it as the second user. Managed quota admission
+is configured for the temporary root. Maintenance refuses an active user's HTTP
+request, then all fixture writers/listeners stop. A verified catalog/Git snapshot
+is restored into a fresh isolated root; all three old tokens refuse and fresh
+tokens are issued locally. Disabled webhooks neither claim historical events
+nor call the supplied transport. A new app/catalog/backend lifecycle on this
+restored data accepts another feature push; the second
 client fetches the resulting tip. Protected-main and outsider pushes fail while
 the checked refs stay unchanged. Outsiders cannot discover or clone private
 repositories. Native fsck verifies server and client storage after the workflow.
@@ -51,8 +56,8 @@ source checkout. The installed runner executes from the qualification bundle
 and imports only its selected environment's packages.
 
 This prototype does not qualify untrusted SHA-1, unqualified-platform writes,
-atomic files-ref visibility, global quotas or public deployment. Production
-TLS/proxy selection, complete catalog/Git backup, destructive retention and
+atomic files-ref visibility, filesystem hard quotas or public deployment. Production
+server/TLS/proxy selection, destructive retention and
 future publication remain separately selected gates. This developer preview
 leaves production qualification unfinished. [Hosted receive](receive.md)
 documents the per-ref/unknown outcome and recovery contracts.
@@ -67,3 +72,9 @@ topology, including independent base edits in divergent squash/default cases;
 source refs stay unchanged. Stale previews, missing approvals and outsider
 publication are refused. Wheel/sdist runs use the same driver and selected
 published backend; non-Linux receipts remain explicitly read-only.
+
+The selected admission profile reserves a 4 GiB temporary capacity budget and
+16 MiB free-space safety margin. Both object formats retain native Git fsck and
+fetch checks after restoration. No production capacity is inferred from these
+fixture values. [Operations](operations.md) documents the explicit offline and
+external-writer contract, crash reservations, isolated restore and retention.
