@@ -100,3 +100,41 @@ Configured quotas survive snapshot/restore. A restored root starts in managed
 maintenance and clears the old root's retained-directory paths. Inspect it,
 configure its separate retained roots, leave maintenance explicitly, then issue
 fresh tokens. Unconfigured source roots retain the initial offline contract.
+
+## Local commands and retention
+
+These commands use the trusted local filesystem; they are not HTTP management
+endpoints. Values below are explicit examples to replace with measured capacity.
+
+```sh
+gitcx operations --data-root data configure --max-bytes 4294967296 --min-free-bytes 268435456 --retained-root /srv/gitcx-backups --offline
+gitcx operations --data-root data maintenance on
+gitcx operations --data-root data status
+gitcx backup --data-root data --destination /srv/gitcx-backups/snapshot-001 --max-bytes 1073741824 --offline
+gitcx verify-snapshot /srv/gitcx-backups/snapshot-001
+gitcx restore --snapshot /srv/gitcx-backups/snapshot-001 --destination /srv/gitcx-restored
+gitcx retention /srv/gitcx-backups --keep 3 --before 1700000000
+```
+
+`retention_plan(directory, keep=..., before=...)` verifies direct children,
+always retains at least the selected number of newest verified snapshots and
+reports older complete snapshots as candidates. Incomplete/unknown entries are
+reported separately. Neither API nor CLI deletes or expires anything. Exclude
+snapshot writers while reviewing a plan; select any later deletion separately
+after independent restore evidence and backup custody checks. Database audit,
+outbox and job histories also have no automatic expiry in this milestone.
+
+For a stale reservation, first inspect its operation and the Git/catalog outcome.
+Only after every writer has stopped, use
+`gitcx operations --data-root data reconcile --receipt-sha256 OBSERVED_HASH --offline`.
+The checksum binds the inspected receipt. Resume maintenance or traffic explicitly
+after reconciliation; the command does not recover Git journals or delete staging.
+
+## Deployment boundary
+
+`gitcx serve` remains an explicitly selected loopback demo. This implementation
+does not select, install or run a production ASGI server, reverse proxy or TLS
+service. Public deployment requires a separately reviewed server/proxy/TLS
+configuration, identity bootstrap, measured storage/capacity, trusted paths,
+backup custody, restore rehearsal, monitoring and rollback. Packages, releases,
+listeners and outbound services are not published or deployed by these controls.

@@ -1,6 +1,6 @@
 # Qualified installation profile
 
-Developer preview 0.1.0a3 selects published `gitdx==0.1.0a2` in `pyproject.toml`
+Source candidate 0.1.0a5 selects published `gitdx==0.1.0a3` in `pyproject.toml`
 and `uv.lock`. [backend-sources.json](backend-sources.json) records the published
 version, source, release evidence and exact artifact hashes. Installed acceptance
 requires the selected version from a package-index installation and refuses
@@ -69,4 +69,18 @@ Workflow logs identify the actual image; a display/check key is not a hardware
 claim. Python and dependency pins remain unchanged. Supported
 runner labels are documented in the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
-Current source selects published `gitdx==0.1.0a3`, including qualified bare merge planning/publication. The backend must expose both selected merge capabilities before managed storage is reported ready. Actual published artifact hashes and source/release qualification are recorded in `backend-sources.json`; the older published Gitcx preview remains a separate release identity.
+The backend must expose both selected bare merge capabilities before managed
+storage is reported ready. Actual published artifact hashes and source/release
+qualification are recorded in `backend-sources.json`. Operations added after the
+preview release are source work until separately published. Installed suites
+qualify snapshot/restore, revoked credentials, disabled delivery, quota admission,
+maintenance, retention proposals and restored two-user native workflows through
+the same artifact installation boundary.
+
+Windows installed qualification has a twenty-five-minute job budget. One
+artifact's 159-test suite measured 338 seconds before the original ten-minute
+limit interrupted the second artifact; the complete 174-test operations pair
+then passed in 19m56s. The selected limit retains headroom for runner variance.
+Both complete artifact suites and
+native/HTTP acceptance remain required. Source jobs and Linux/macOS installed
+budgets remain ten minutes; existing check names and coverage are unchanged.
