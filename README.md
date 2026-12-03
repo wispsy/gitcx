@@ -1,13 +1,16 @@
 # gitcx
 
-Developer preview: **0.1.0a3**, paired with published `gitdx==0.1.0a2`.
+Developer preview source: **0.1.0a4**, paired with published `gitdx==0.1.0a3`.
+The [release history](https://github.com/wispsy/gitcx/releases) records published
+versions; a source version label does not establish publication.
 The selected scope includes catalog storage, repository provisioning,
 authentication, the management API, bounded read-only smart HTTP and
-SHA-256-only hosted receive on qualified Linux storage.
+SHA-256-only hosted receive and checked merges on qualified Linux storage,
+repository browsing, collaboration/reviews and explicitly selected durable jobs.
 Production qualification is unfinished. [Preview notes](docs/releases.md)
 record the supported scope and remaining gates.
 The project was renamed from Gittycat to avoid the existing npm command name.
-Use `pip install "gitcx[http]==0.1.0a3"`, `import gitcx` and the `gitcx` command.
+Use `pip install "gitcx[http]==0.1.0a4"`, `import gitcx` and the `gitcx` command.
 See [migration instructions](docs/migration.md) for existing installations.
 [Wispsy Releases](https://github.com/orgs/wispsy/projects/31)
 tracks publication separately from current development.
@@ -32,7 +35,9 @@ snapshots, comments and fresh approvals, with versioned allowed/default merge
 methods. Git-default, fast-forward-only, no-fast-forward and squash remain
 distinct choices. Read-only pages show escaped comparisons and discussion;
 Bearer-authenticated JSON routes manage proposals, reviews and settings.
-Checked publication follows the qualified bare merge engine.
+Checked publication revalidates current reviews, permissions, protections and
+both reviewed tips through the qualified bare merge engine. Previews show exact
+result trees/parents; durable outcomes preserve explicit interruption recovery.
 
 The first implementation provides immutable platform records, validated slugs
 and opaque storage IDs, an explicit Git backend protocol and deny-by-default

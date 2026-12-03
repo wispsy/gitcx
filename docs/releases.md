@@ -1,5 +1,44 @@
 # Developer previews
 
+## 0.1.0a4
+
+This collaboration milestone selects published `gitdx==0.1.0a3` and retains
+optional `expose-api==0.2.0`. Python 3.14+, the standard-library core and existing
+catalog/storage/credential identities remain unchanged. See the
+[release history](https://github.com/wispsy/gitcx/releases) for publication status.
+
+- Repository browsing with escaped byte-preserving file, branch, commit and
+  comparison views, bounded text and isolated downloads.
+- Pull requests, comments, fresh reviews and versioned merge settings. Checked
+  Git-default, ff-only, no-ff and squash merges bind exact reviewed tips,
+  policy versions, result tree/parents and stable service commit attribution.
+  Linear-history rules inspect actual newly introduced topology.
+- Authenticated preview/publication/history/recovery APIs and read-only browser
+  previews. Publication repeats credentials/grants, current reviews and methods
+  under catalog/ref guards while preserving the source branch. Ordinary pushes
+  cannot satisfy review requirements by themselves.
+- Durable outcome receipts and explicit repository-journal recovery. Only an
+  accepted matching transaction marks a request merged. Unknown outcomes stay
+  open; an unavailable catalog or a later matching branch tip never implies
+  success. Schema 6/9 upgrades retain existing accounts, grants, tokens and data.
+- Bounded durable workers, audit queries and optional signed webhooks. Workers
+  and outbound delivery run only when explicitly selected.
+
+Source and independently installed wheel/sdist qualification exercise all three
+OS profiles. Two-user HTTP/native acceptance compares exact trees/parents with
+stock Git, preserves base-only squash edits, refuses stale or unauthorized
+operations and verifies restart. Read-only acceptance previews all methods in
+both formats without enabling unqualified hosted writes. Core imports and
+runtime merge checks run without executable helpers.
+
+Hosted writes remain SHA-256-only on qualified Linux descriptor storage. Trusted
+local work and reads retain both hashes. Rebase replay, untrusted SHA-1,
+unqualified-platform writes, atomic files-ref visibility, global quotas, complete
+catalog/Git backup, production qualification and public deployment remain
+separate work. Preparation/publication use the existing artifact identity and
+installed qualification workflow; the backend manifest records actual PyPI
+hashes and source/qualification provenance.
+
 ## 0.1.0a3
 
 Early migration preview under the new **Gitcx** name. Repository, distribution,

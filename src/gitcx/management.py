@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 import re
 import sqlite3
+import threading
 import time
 
 from expose_api import App, HTTPException, JSONResponse, Principal as HTTPPrincipal
@@ -35,11 +36,12 @@ async def _json(request, required, optional=()):
     return value
 
 
-def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=None, receive_limits=None, max_git_transfers=4, browser_limits=None, max_browser_reads=4):
+def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=None, receive_limits=None, max_git_transfers=4, browser_limits=None, max_browser_reads=4, max_merges=2):
     """Create an ASGI app; its lifespan owns startup, never token bootstrap."""
     if type(max_body_size) is not int or not 1 <= max_body_size <= 1024*1024:
         raise ValueError("body limit must be between 1 byte and 1 MiB")
     if not callable(clock):raise TypeError("clock must be callable")
+    if type(max_merges) is not int or not 1<=max_merges<=16:raise ValueError("select 1–16 concurrent merge operations")
     root = Path(data_root).absolute();database = root/"catalog.sqlite3"
 
     @asynccontextmanager
@@ -86,6 +88,8 @@ def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=
     app = App(title="Gitcx", max_body_size=max(max_body_size,selected_git_limits.protocol.max_bytes,selected_receive_limits.transfer.max_wire_bytes), lifespan=lifespan,
               authenticate=authenticate, auth_challenge="Bearer")
     app.state["ready"] = False
+    app.state["merge_slots"] = threading.BoundedSemaphore(max_merges)
+    app.state["merge_receive_limits"] = selected_receive_limits
     app.state['management_body_limit']=max_body_size
     install_git_routes(app,database,clock=now,limits=selected_git_limits,receive_limits=selected_receive_limits,max_transfers=max_git_transfers)
     from .browser_http import install_browser_routes

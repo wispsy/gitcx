@@ -59,7 +59,7 @@ def main():
             receipts.append({"artifact": artifact.name, "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
                              "backend": {"distribution": "gitdx", "version": profile["version"],
                                          "source": profile["commit"], "source_kind": profile["source_kind"]},
-                             "profile": "catalog-auth-management-smart-http-receive/3",
+                             "profile": "catalog-auth-browser-collaboration-checked-merge/4",
                              "acceptance": json.loads(acceptance_file.read_text())})
     if args.receipt_file:
         args.receipt_file.write_text(json.dumps(receipts, indent=2) + "\n")

@@ -11,7 +11,7 @@ from gitdx import (BareMergeLimits, Commit, HistoryLimits, IngestionProfile, Pac
                    ReceiveRejected, ReceiveState, RefConflict, RefTransactionState, TransferCancelled)
 
 from .authentication import TokenAuth
-from .catalog import CatalogConflict, EventKind
+from .catalog import CatalogConflict, EventKind, page
 from .domain import Action, identifier
 from .permissions import PermissionDenied
 from .pull_requests import PullRequest, PullRequestService, PullState
@@ -85,16 +85,17 @@ class MergeService:
         with self.catalog.transaction():
             pull, policy = self._current(actor, pull_id, expected_revision)
             record = self.catalog.get_repository(actor, pull.repository_id)
-            repo = self.backend.open_repository(record.storage_id)
-            plan = repo.plan_bare_merge(pull.base, pull.head, method=pull.method.value, limits=self.limits)
-            # Service-owned attribution is stable for the reviewed revision.
-            # Original authors/signatures are never claimed for a new commit.
-            identity = b"Gitcx <gitcx@localhost> " + str(pull.updated_at).encode("ascii") + b" +0000"
-            message = (f"Merge pull request #{pull.number}: {pull.title}\n\nMethod: {pull.method.value}\n").encode("utf-8")
-            prepared = repo.prepare_bare_merge(plan, author=identity, committer=identity, message=message)
-            if policy.linear_history:self._linear(repo, prepared)
+        repo = self.backend.open_repository(record.storage_id)
+        plan = repo.plan_bare_merge(pull.base, pull.head, method=pull.method.value, limits=self.limits)
+        # Service-owned attribution is stable for the reviewed revision.
+        # Original authors/signatures are never claimed for a new commit.
+        identity = b"Gitcx <gitcx@localhost> " + str(pull.updated_at).encode("ascii") + b" +0000"
+        message = (f"Merge pull request #{pull.number}: {pull.title}\n\nMethod: {pull.method.value}\n").encode("utf-8")
+        prepared = repo.prepare_bare_merge(plan, author=identity, committer=identity, message=message)
+        if policy.linear_history:self._linear(repo, prepared)
+        with self.catalog.transaction():
             self._current(actor, pull_id, expected_revision)
-            return CheckedMerge(pull, prepared)
+        return CheckedMerge(pull, prepared)
 
     def _checks(self, actor, checked):
         actor = TokenAuth(self.catalog).revalidate(actor, now=int(self.clock()))
@@ -120,6 +121,14 @@ class MergeService:
                 value[field] = json.loads(value[field]) if value[field] is not None else None
             value["active"] = bool(value["active"])
             return value
+
+    def operations(self, actor, pull_id, *, limit=50, after=""):
+        page(limit,0)
+        if after:identifier(after)
+        with self.catalog.transaction():
+            self.pulls.get(actor,pull_id)
+            rows=self.catalog._connection.execute("SELECT operation_id FROM pull_merges WHERE pull_id=? AND operation_id>? ORDER BY operation_id LIMIT ?",(pull_id,after,limit)).fetchall()
+            return tuple(self.operation(actor,row[0]) for row in rows)
 
     def _finish(self, operation_id, result):
         now = int(self.clock())
@@ -156,10 +165,14 @@ class MergeService:
 
     def publish(self, actor, checked, *, cancel=None):
         if not isinstance(checked, CheckedMerge):raise TypeError("select a CheckedMerge")
+        if self.catalog._connection.in_transaction:
+            raise CatalogConflict("checked publication must own its catalog transaction boundaries")
+        with self.catalog.transaction():actor, initial_record = self._checks(actor, checked)
+        canonical = self.prepare(actor, checked.pull.id, expected_revision=checked.pull.revision)
+        if canonical != checked:raise CatalogConflict("checked merge differs from the canonical proposal")
         with self.catalog.transaction():
             actor, record = self._checks(actor, checked)
-            canonical = self.prepare(actor, checked.pull.id, expected_revision=checked.pull.revision)
-            if canonical != checked:raise CatalogConflict("checked merge differs from the canonical proposal")
+            if record != initial_record:raise CatalogConflict("repository changed while preparing publication")
             if checked.prepared.plan.state == "up-to-date":raise CatalogConflict("head is already integrated; close the request explicitly")
             repo = self.backend.open_repository(record.storage_id)
             preflight_receive(record, repo, self.receive_limits)
@@ -207,18 +220,23 @@ class MergeService:
             summary = {"outcomes":[{"name":checked.pull.base_ref,"state":"rejected"}],"ref_transaction":None}
         except Exception:
             summary = {"outcomes":[{"name":checked.pull.base_ref,"state":"rejected" if policy_refused else "unknown"}],"ref_transaction":None}
+        self._complete(operation_id,summary)
+        # Reading the recorded outcome refreshes credential and read access.
+        return self.operation(actor, operation_id)
+
+    def _complete(self,operation_id,summary):
         try:self._finish(operation_id, summary)
         except Exception:
             # The Git write cannot be rolled back by a failed SQLite commit.
             # Retain its observed receipt separately when the catalog is usable.
-            unknown = {"outcomes":[{"name":checked.pull.base_ref,"state":"unknown"}], "observed":summary,
+            unknown = {"outcomes":[{"name":summary["outcomes"][0]["name"],"state":"unknown"}], "observed":summary,
                        "ref_transaction":summary.get("ref_transaction")}
             with self.catalog.transaction():self.catalog._finish_receive(operation_id, unknown, now=int(self.clock()))
-        # Reading the recorded outcome refreshes credential and read access.
-        return self.operation(actor, operation_id)
 
     def recover(self, actor, operation_id, *, cancel=None):
         """Administer repository journal recovery; tie only the matching receipt."""
+        if self.catalog._connection.in_transaction:
+            raise CatalogConflict("checked recovery must own its catalog transaction boundaries")
         with self.catalog.transaction():
             actor = TokenAuth(self.catalog).revalidate(actor, now=int(self.clock()))
             operation = self.operation(actor, operation_id)
@@ -238,5 +256,5 @@ class MergeService:
                     raise CatalogConflict("Git outcome remains unknown after journal retirement")
             state = "accepted" if transaction["state"] == "committed" else "rejected" if transaction["state"] == "rolled-back" else "unknown"
             summary = {**summary,"ref_transaction":transaction,"outcomes":[{"name":operation["commands"][0][0],"state":state}]}
-            self._finish(operation_id, summary)
-            return self.operation(actor, operation_id)
+        self._complete(operation_id,summary)
+        return self.operation(actor, operation_id)
