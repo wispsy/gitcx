@@ -1,6 +1,7 @@
 """Escaped server-rendered repository pages and isolated blob attachments."""
 
 from html import escape
+from datetime import datetime, timezone
 import re
 import threading
 from urllib.parse import urlencode
@@ -15,6 +16,8 @@ from .catalog import Catalog
 from .domain import Action, Principal, identifier
 from .git_http import _credential
 from .permissions import PermissionDenied
+from .merge_policy import MergeMethod, MergePolicyService
+from .pull_requests import PullRequestService, ReviewDecision
 
 
 _HEADERS = {
@@ -53,7 +56,8 @@ class _Page:
         self.add('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                  '<title>' + _text(title) + '</title><style>' + _STYLE + '</style></head><body><a class="skip" href="#main">Skip to content</a>'
                  '<header><nav aria-label="Main">' + _link("Repositories", "/repos") +
-                 (_link(record.slug.value, _url(record)) + _link("Branches", _url(record, "branches")) + _link("Compare", _url(record, "compare")) if record else "") +
+                 (_link(record.slug.value, _url(record)) + _link("Branches", _url(record, "branches")) +
+                  _link("Compare", _url(record, "compare")) + _link("Pull requests", _url(record, "pulls")) if record else "") +
                  '</nav></header><main id="main"><h1>' + _text(title) + '</h1>')
 
     def add(self, fragment):
@@ -205,7 +209,73 @@ def install_browser_routes(app, database, *, clock, limits=None, max_reads=4):
             changes(page, snapshot)
         return page.response()
 
+    method_names = {MergeMethod.GIT_DEFAULT: "Git default", MergeMethod.FF_ONLY: "Fast-forward only",
+                    MergeMethod.NO_FF: "Merge commit (no fast-forward)", MergeMethod.SQUASH: "Squash and merge"}
+
+    def cursor(value):
+        if not re.fullmatch(r"[0-9]{1,19}", value):raise ValueError("invalid discussion cursor")
+        return int(value)
+
+    def pulls(request, catalog, actor, service, record):
+        query = _query(request, ("after",))
+        collaboration = PullRequestService(catalog, app.state["backend"], clock=clock, limits=limits)
+        records = collaboration.list(actor, record.id, after=cursor(query.get("after", "0")))
+        settings = MergePolicyService(catalog, clock=clock).settings(actor, record.id)
+        page = _Page(record.slug.value + " · Pull requests", limits.max_output_bytes, record)
+        page.add("<p>Default merge method: " + _text(method_names[settings.default]) + "</p>")
+        page.add('<table><caption>Pull requests</caption><thead><tr><th scope="col">Request</th><th scope="col">State</th><th scope="col">Merge method</th></tr></thead><tbody>')
+        for pull in records:
+            page.add("<tr><td>" + _link("#" + str(pull.number) + " " + pull.title, _url(record, "pulls/" + pull.id)) +
+                "</td><td>" + _text(pull.state.value.capitalize()) + "</td><td>" + _text(method_names[pull.method]) + "</td></tr>")
+        page.add("</tbody></table>")
+        if not records:page.add("<p>No pull requests yet.</p>")
+        if len(records) == 50:page.add(_link("Next pull requests", _url(record, "pulls", after=records[-1].number)))
+        return page.response()
+
+    def pull_request(request, catalog, actor, service, record):
+        query = _query(request, ("after_comment", "after_review"))
+        collaboration = PullRequestService(catalog, app.state["backend"], clock=clock, limits=limits)
+        pull = collaboration.get(actor, identifier(request.path_params["pull_request_id"]))
+        if pull.repository_id != record.id:raise PermissionDenied("pull request unavailable")
+        view = collaboration.comparison(actor, pull.id)
+        summary = collaboration.review_summary(actor, pull.id)
+        page = _Page("#" + str(pull.number) + " " + pull.title, limits.max_output_bytes, record)
+        page.add("<p>" + _text(pull.state.value.capitalize()) + " · Revision " + str(pull.revision) +
+                 " · " + _text(method_names[pull.method]) + "</p>")
+        page.add("<p>Base: <code>" + _text(pull.base_ref) + "</code> " + _link(pull.base.hex, _url(record, "commit", revision=pull.base.hex)) +
+                 "</p><p>Head: <code>" + _text(pull.head_ref) + "</code> " + _link(pull.head.hex, _url(record, "commit", revision=pull.head.hex)) + "</p>")
+        page.add("<pre>" + _text(pull.body) + "</pre>")
+        if view.stale:page.add('<p role="status">This comparison is stale. Refresh it before reviewing or merging.</p>')
+        page.add("<p>Current approvals: " + str(len(summary.approvals)) + " · Changes requested: " + str(len(summary.changes_requested)) + "</p>")
+        page.add('<p class="muted">Merging is not available in this preview.</p>')
+        changes(page, view.snapshot)
+
+        def author(user_id):
+            row = catalog._connection.execute("SELECT slug FROM owners WHERE id=? AND kind='user'", (user_id,)).fetchone()
+            return row[0] if row else "Former account"
+
+        def discussion(item, label):
+            date = datetime.fromtimestamp(item.created_at, timezone.utc).isoformat()
+            page.add("<article><h3>" + _text(label) + " · " + _text(author(item.author_id)) + "</h3><p>Revision " +
+                str(item.revision) + ' · <time datetime="' + _text(date) + '">' + _text(date) + "</time></p><pre>" + _text(item.body) + "</pre></article>")
+
+        page.add("<h2>Comments</h2>")
+        comments = collaboration.comments(actor, pull.id, limit=10, after=cursor(query.get("after_comment", "0")))
+        for item in comments:discussion(item, "Comment")
+        if not comments:page.add("<p>No comments on this page.</p>")
+        if len(comments) == 10:
+            page.add(_link("Next comments", _url(record, "pulls/" + pull.id, **{**query, "after_comment": comments[-1].sequence})))
+        page.add("<h2>Reviews</h2>")
+        reviews = collaboration.reviews(actor, pull.id, limit=10, after=cursor(query.get("after_review", "0")))
+        labels = {ReviewDecision.APPROVE: "Approved", ReviewDecision.REQUEST_CHANGES: "Changes requested", ReviewDecision.COMMENT: "Review comment"}
+        for item in reviews:discussion(item, labels[item.decision])
+        if not reviews:page.add("<p>No reviews on this page.</p>")
+        if len(reviews) == 10:
+            page.add(_link("Next reviews", _url(record, "pulls/" + pull.id, **{**query, "after_review": reviews[-1].sequence})))
+        return page.response()
+
     route("/", repositories);route("/repos", repositories)
     for suffix, view in (("", tree), ("/tree", tree), ("/branches", branches), ("/blob", blob),
-                         ("/download", download), ("/commit", commit), ("/compare", compare)):
+                         ("/download", download), ("/commit", commit), ("/compare", compare),
+                         ("/pulls", pulls), ("/pulls/{pull_request_id}", pull_request)):
         route("/repos/{repository_id}" + suffix, view)
