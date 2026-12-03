@@ -6,6 +6,8 @@ from itertools import islice
 import json
 import time
 
+from gitdx import InvalidRef
+
 from .authentication import TokenAuth
 from .branch_policy import MAX_BRANCH_RULES, ref_pattern
 from .catalog import CatalogConflict, CatalogError, EventKind, timestamp
@@ -17,6 +19,11 @@ class MergeMethod(StrEnum):
     FF_ONLY = "ff-only"
     NO_FF = "no-ff"
     SQUASH = "squash"
+
+
+def _pattern(value):
+    try:return ref_pattern(value)
+    except InvalidRef as error:raise ValueError("invalid merge branch pattern") from error
 
 
 def methods(values):
@@ -51,7 +58,7 @@ class MergeRule:
     linear_history: bool = False
 
     def __post_init__(self):
-        identifier(self.repository_id);ref_pattern(self.pattern)
+        identifier(self.repository_id);_pattern(self.pattern)
         if not self.pattern.startswith("refs/heads/"):raise ValueError("merge rules select branches")
         object.__setattr__(self, "allowed", methods(self.allowed))
         if type(self.linear_history) is not bool:raise TypeError("linear history selection must be boolean")
@@ -94,7 +101,7 @@ class MergePolicyService:
             return tuple(MergeRule(repository_id, r["pattern"], methods(json.loads(r["methods"])), bool(r["linear_history"])) for r in rows)
 
     def effective(self, actor, repository_id, branch):
-        ref_pattern(branch)
+        _pattern(branch)
         if not branch.startswith("refs/heads/") or branch.endswith("/*"):
             raise ValueError("select a full destination branch")
         with self.catalog.transaction():
@@ -143,7 +150,7 @@ class MergePolicyService:
             return self._save(actor, current, current.allowed, current.default, now)
 
     def delete_rule(self, actor, repository_id, pattern, *, expected_version):
-        ref_pattern(pattern)
+        _pattern(pattern)
         now = int(self.clock());timestamp(now)
         with self.catalog.transaction():
             actor, current = self._current(actor, repository_id, expected_version)

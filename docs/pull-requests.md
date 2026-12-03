@@ -95,3 +95,42 @@ the associated state. The foundation does not write Git refs or mark a request
 merged. Comparison/review summaries are advisory; publication must repeat
 authorization, current protections, method eligibility, reviews and both
 expected tips under the catalog/ref locks.
+
+## HTTP and browser views
+
+`GET /repos/{repository_id}/pulls` lists accessible requests and the repository's
+default merge method. `GET /repos/{repository_id}/pulls/{pull_request_id}` shows
+the reviewed comparison, method, state, current approval count and paged
+discussion. Branch/commit links retain exact saved snapshots. Stale comparisons
+are clearly marked. Titles, messages, file patches, author names and discussions
+use the repository browser's escaped text presentation, output limit, no-store
+headers and restrictive content policy.
+
+Public repository discussions can be read anonymously; private views use the
+existing Basic-token/Bearer browser authorization. Browser pages are read-only.
+Mutations use the management API's explicit Bearer authorization, bounded JSON
+body and authentication refresh after body reading. Basic browser credentials
+cannot authorize JSON mutations. The preview exposes no merge action until
+checked publication is qualified against its selected backend.
+
+All API paths below begin with `/api/repositories/{repository_id}`:
+
+| Method and suffix | Purpose |
+| --- | --- |
+| `GET /pulls` | List requests with numeric `limit`/`after` pagination |
+| `POST /pulls` | Create with `title`, `base_ref`, `head_ref`; optional `body`/`method` |
+| `GET /pulls/{id}` | Read a permitted request snapshot |
+| `POST /pulls/{id}/refresh` | Refresh using `expected_revision`; optional `method` |
+| `POST /pulls/{id}/state` | Close/reopen using `expected_revision` and boolean `open` |
+| `GET, POST /pulls/{id}/comments` | Page comments or append `body` with `expected_revision` |
+| `GET, POST /pulls/{id}/reviews` | Page reviews/current decisions or submit `decision`, `expected_revision` and optional `body` |
+| `GET /merge-policy` | Read settings and branch rules |
+| `PUT /merge-policy` | Configure `allowed` array, `default` and `expected_version` as administrator |
+| `PUT /merge-policy/rules` | Set `pattern`, `allowed`, `expected_version` and optional `linear_history` |
+| `DELETE /merge-policy/rules` | Delete `pattern` using `expected_version` as administrator |
+
+Create/comment/review return 201. Stale revisions/policies return 409; unavailable
+or denied resources are concealed as 404. Invalid fields/refs return 400 and
+excessive bodies/output return 413. Responses and rendered errors omit raw
+credentials and use no-store caching. API response OIDs are native full hex
+values; browser Git paths remain byte-preserving through the existing views.

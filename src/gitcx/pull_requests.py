@@ -161,6 +161,7 @@ class PullRequestService:
             return tuple(selected)
 
     def _snapshot(self, actor, record, base_ref, head_ref, method):
+        branch_ref(base_ref);branch_ref(head_ref)
         effective = self.policy.effective(actor, record.id, base_ref)
         selected = effective.default if method is None else MergeMethod(method)
         if selected is None or selected not in effective.allowed:

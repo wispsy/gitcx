@@ -6,8 +6,9 @@
 snapshots, comments and revision-bound reviews with transactional audit/outbox
 records. Versioned merge settings distinguish Git-default (the initial default),
 fast-forward-only, no-fast-forward and squash policies. Branch restrictions
-intersect and stale tips/policies invalidate approvals. Presentation and checked
-publication follow this foundation; the latter requires the qualified bare
+intersect and stale tips/policies invalidate approvals. Escaped browser views
+and authenticated JSON routes expose this foundation. Checked publication
+requires the qualified bare
 merge API from Gitdx DX-34. The published backend selection remains unchanged
 until its separate release/integration gate.
 

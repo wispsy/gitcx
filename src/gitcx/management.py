@@ -221,4 +221,7 @@ def create_app(data_root, *, clock=time.time, max_body_size=16*1024, git_limits=
             jobs = JobQueue(catalog).repository_jobs(actor, _id(request), **operation_page(request, consumers=True))
             return JSONResponse({"items": jobs, "next_after": jobs[-1]['sequence'] if jobs else None})
 
+    from .collaboration_http import install_collaboration_routes
+    install_collaboration_routes(app, authorized=authorized, json_body=_json, identifier=_id,
+        pagination=operation_page, protected=protected, clock=now, limits=browser_limits)
     return app

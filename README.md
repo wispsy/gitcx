@@ -27,10 +27,12 @@ with escaped file, branch, commit and comparison views, bounded text previews
 and isolated attachment downloads. It shares the existing repository/token
 authorization and supports both native object formats.
 
-[Pull-request services](docs/pull-requests.md) persist reviewed base/head
+[Pull-request pages and services](docs/pull-requests.md) persist reviewed base/head
 snapshots, comments and fresh approvals, with versioned allowed/default merge
 methods. Git-default, fast-forward-only, no-fast-forward and squash remain
-distinct choices. Checked publication follows the qualified bare merge engine.
+distinct choices. Read-only pages show escaped comparisons and discussion;
+Bearer-authenticated JSON routes manage proposals, reviews and settings.
+Checked publication follows the qualified bare merge engine.
 
 The first implementation provides immutable platform records, validated slugs
 and opaque storage IDs, an explicit Git backend protocol and deny-by-default
