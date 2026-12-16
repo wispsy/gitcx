@@ -1,4 +1,13 @@
-# gitcx
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/wispsy/gitcx/main/docs/assets/gitcx-avatar.png" width="75" alt="" /></td>
+    <td>
+      <h1>gitcx</h1>
+      <a href="https://pypi.org/project/gitcx/"><img src="https://img.shields.io/pypi/v/gitcx" alt="PyPI" /></a>
+      <a href="https://pypi.org/project/gitcx/"><img src="https://img.shields.io/pypi/pyversions/gitcx" alt="Supported Python versions" /></a>
+    </td>
+  </tr>
+</table>
 
 Published developer preview: **[0.1.0a5](https://pypi.org/project/gitcx/0.1.0a5/)**,
 paired with published `gitdx==0.1.0a3`.
@@ -20,6 +29,14 @@ tracks publication separately from current development.
 A Git-compatible hosting and collaboration platform powered by [gitdx](https://github.com/wispsy/gitdx).
 
 Python 3.14+ · MIT
+
+## Quickstart
+
+```sh
+python -m pip install "gitcx[http]==0.1.0a5"
+gitcx --version
+gitcx serve --help
+```
 
 Development starts with the [implementation plan](IMPLEMENTATION_PLAN.md) and
 [shared Project](https://github.com/orgs/wispsy/projects/30). The roadmap records
