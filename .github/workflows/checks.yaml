@@ -1,4 +1,4 @@
-name: Checks
+name: CI 🍑
 
 on:
   workflow_dispatch:
@@ -8,10 +8,6 @@ on:
         type: choice
         default: macos-15-intel
         options: [macos-15-intel, macos-latest]
-  push:
-    branches: [main]
-  pull_request:
-    branches: ['**']
 
 permissions:
   contents: read
